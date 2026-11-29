@@ -7,6 +7,22 @@
 
 ---
 
+## Session 68 (partie 3) — Traduction FR des explications, dans l'abonnement (2026-11-29, commit bf97d71)
+
+**Décision utilisateur** : aucune dépense au-delà de l'abonnement Claude Pro → **pas d'API Anthropic** (facturée à part). La traduction est faite par Claude directement dans les sessions Claude Code, lot par lot.
+
+**Procédure (à reprendre à chaque session « continue la traduction »)** :
+1. `python scripts/fr_translation_lot.py progress` (avancement par thème)
+2. `python scripts/fr_translation_lot.py export 25 Ethics` → `scripts/_fr_lots/lot_<horodatage>.json` (git-ignoré). Ordre des thèmes : Ethics → Quant → Economics → FSA → Corporate Issuers → Equity → Fixed Income → Derivatives → Alternatives → PM.
+3. Traduire en respectant `scripts/fr_translation_glossary.md` (nombres et formules inchangés au point décimal anglais, terme français + anglais entre parenthèses à la 1re occurrence, « Choice A » → « Choix A », noms des Normes en français + intitulé anglais).
+4. Écrire les traductions dans un JSON `{préfixe_id: texte}` **avec l'outil Write** (un heredoc bash tronque le texte accentué), fusionner dans le lot, puis `python scripts/fr_translation_lot.py apply <lot>` : écrit seulement si tous les contrôles passent (nombres présents, nombre de `|` identique, ratio de longueur 0.8-2.2, pas de préambule), jamais par-dessus une traduction existante.
+
+**Avancement** : 25 / 7 249 (Ethics, lot 1). L'app affiche déjà [EN] puis [FR] quand les deux existent.
+
+**⚠️ Constat à traiter** : 7 des 25 questions du lot 1 étaient classées « Ethics » à tort (loi log-normale, indice HHI, test t, rattrapage du GP, stade de maturité, tolérance au risque) → corrigées (`01022c88`, `0113d208`, `02744b71`, `02cae57a`, `038c536e`, `03bcf88d`, `047dcbca`). Si la proportion (28 %) se confirme, plusieurs centaines de questions Ethics seraient mal classées : audit de classification à mener (fausse le moteur adaptatif et les stats par thème).
+
+---
+
 ## Session 68 (partie 2) — Clôture des points ouverts (2026-11-29, commits 6090cd7, 0af1fe2, 3f8ba84, 14fd422, a0f4a1a)
 
 **Demande** : "Fais ce qu'il reste à faire".
@@ -40,7 +56,7 @@
 - `audit_questions.py` : seuil 50 -> 15 caractères ; données en prose après "the following …:" non signalées comme tableau manquant.
 
 ### Reste ouvert
-- `explanation_fr` vide sur les 7 249 questions (l'app affiche l'anglais seul). Traduction possible en lot via l'API Batch si souhaité (décision et budget à valider).
+- `explanation_fr` : traduction en cours dans l'abonnement (voir partie 3), pas d'API.
 
 ---
 
