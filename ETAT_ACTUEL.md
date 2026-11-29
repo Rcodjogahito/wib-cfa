@@ -1,11 +1,19 @@
 # ETAT ACTUEL — WIB CFA
 > Mis à jour automatiquement à la fin de chaque session Claude Code.
 
-**Date**: 2026-11-29 (session 68 parties 1 et 2 — audit complet + clôture de tous les points ouverts)  
+**Date**: 2026-11-29 (session 69 - prise de connaissance du curriculum 2027)  
 **Commit**: voir `git log` (session 68 : 2a17126 → a0f4a1a + doc).  
 **Branch**: master → Streamlit Cloud (auto-deploy) ✅ opérationnelle, vérifiée en direct (Playwright, 2026-11-29)
 
 ---
+
+## Session 69 - Prise de connaissance du curriculum 2027 (2026-11-29)
+
+Codjo est inscrit au CFA L1 de mai 2027. Les supports sont dans `D:\CLAUDE\Projet CFA\CFA L1_2027\` : 10 volumes en PDF et en ePub, plus 2 prérequis. L'inventaire complet est dans `CFA L1_2027\INVENTAIRE_CURRICULUM_2027.md`. Aucun code n'a été modifié.
+- Pondérations 2027 officielles : Ethics 10-15 (contre 15-20), Quant 11-14 (contre 6-9), Derivatives 6-9, Alts 6-9, le reste inchangé. Renommages : Corporate Finance, Equities, Derivatives and Risk Management, Portfolio Construction.
+- Quant et Equities ont été réécrits (Equities passe de 8 à 12 LM). Ethics compte 10 LM, un par Standard, et n'a plus de module GIPS. Les autres topics sont inchangés.
+- La banque de 7 249 questions et les poids de l'app (`progress.py`, `streamlit_app.py`, `auth.CFA_TOPICS`) correspondent encore à 2026.
+- En attente : Codjo doit indiquer le plan des améliorations.
 
 ## Session 68 (partie 3) — Traduction FR des explications, dans l'abonnement (2026-11-29, commit bf97d71)
 
