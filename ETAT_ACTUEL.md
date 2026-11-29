@@ -1,9 +1,41 @@
 # ETAT ACTUEL — WIB CFA
 > Mis à jour automatiquement à la fin de chaque session Claude Code.
 
-**Date**: 2026-07-31 (session 67, partie 4 — bug réel de rendu des explications trouvé et corrigé, déployé et vérifié en direct)  
-**Commit**: `5d177b2` (HEAD). **Grand total sur les 4 parties de la session 67 : ~1175 corrections de données** + 1 correctif de rendu affectant l'affichage de TOUTES les explications de la banque.  
-**Branch**: master → Streamlit Cloud (auto-deploy) ✅ opérationnelle et VÉRIFIÉE VISUELLEMENT (Playwright, 2026-07-31)
+**Date**: 2026-11-29 (session 68 — audit complet de l'application : code, base, parcours utilisateurs, site en direct)  
+**Commit**: voir `git log` (session 68 : 2a17126, 091dd5c, dd76f55 + doc).  
+**Branch**: master → Streamlit Cloud (auto-deploy) ✅ opérationnelle, vérifiée en direct (Playwright, 2026-11-29)
+
+---
+
+## Session 68 — Audit complet de l'application (2026-11-29)
+
+**Demande** : "fais un audit de l'intégralité de l'application et vérifie que tout fonctionne normalement".
+
+### Ce qui a été vérifié
+| Contrôle | Méthode | Résultat |
+|---|---|---|
+| Dépôt | `git fetch` | 17 commits distants = uniquement le heartbeat hebdo GitHub Actions (fast-forward) |
+| Code | `py_compile` + `pyflakes` | compile OK ; 7 avertissements mineurs (imports inutilisés), sans impact |
+| Workflows | `gh run list` | keep-alive horaire + heartbeat hebdo : tous verts |
+| Base Supabase | requêtes directes | 7 249 questions, 100 % avec réponse A/B/C valide et 3 options non vides ; 9 utilisateurs réels |
+| Parcours complets | Streamlit AppTest sur la base prod, compte jetable `auditbotzz` supprimé ensuite | Quiz 10Q, Mock 45Q, Flashcards (3 cartes), Diagnostic : 0 exception ; écritures `user_attempts`/`user_sessions`/`user_progress`/`user_flashcard_state` cohérentes |
+| Compatibilité Streamlit | venv Streamlit 1.67.0 (dernière version) | tous les parcours passent |
+| Site en direct | Playwright (connexion Sam/to + 7 pages dont Admin) | 0 exception, toutes les pages s'affichent |
+
+**Constat d'usage** : aucun utilisateur n'avait jamais terminé un quiz, des flashcards ou un examen en prod (`user_progress` vide, 60 tentatives toutes en diagnostic, aucun diagnostic terminé). Le chemin de sauvegarde n'avait donc aucune preuve en prod ; il est désormais validé de bout en bout par AppTest.
+
+### Problèmes trouvés et corrigés
+1. **Bug de rendu majeur : `fix_ligature_artifacts` corrompait 516 questions** (`src/styles.py`, commit 091dd5c). Remplacement par sous-chaîne sans limite de mot : "combination"→"combinflation" (92), "floating"→"flfloating" (95), "poor"→"pfloor" (57+34+20), "determination"→"determinflation", "creation"→"creflation", "coordination"→"cfloordinflation", "Moore"→"Mfloore"… Réécrit en regex ancrées sur ``, casse préservée, et ajout des ligatures ff/ffi perdues ("eect"→"effect", "ecient"→"efficient", "dierent"→"different", "oce"→"office"). Testé sur toute la banque : **224 questions réparées, 0 mot légitime altéré**. Appliqué aussi à `question_first_line`.
+2. **Risque de panne : Streamlit non borné** (commit 2a17126). `use_container_width` (69 usages, retrait annoncé après 2025-12-31) et `st.components.v1.html` (cookie d'auth, retrait annoncé après 2026-06-01) sont dépréciés. Ils fonctionnent encore en 1.67, mais `<2.0.0` aurait installé la 1re version qui les supprime au prochain rebuild. Pin `streamlit>=1.38.0,<1.68.0`.
+3. **17 explications corrigées en base** (formules aplaties par l'extraction PDF, toutes recalculées en Python, clés de réponse confirmées) : 7936fcb2, 0fd3d92d, 9acc997a, f3da2f17, aad1adf9, 68f5ca29, b75952fa, a4057259, 09314aa8, e29cb581, 0b07060b, a0874710, 96de616b, 9310c6d4, 08fa386e ; `9b9142c1` (Kevin_Mock, explication tronquée + topic Ethics→Fixed Income) ; `0260fe73` (préfixe parasite d'une autre question retiré).
+4. Déploiement : même symptôme qu'en juillet (Streamlit Cloud garde l'ancien `src/styles.py` en mémoire après un push de code seul). Cache bust `pytz>=2026.1.post0` (commit dd76f55) ; vérifié en direct après rebuild : « No effect » affiché au lieu de « No eect ». **Règle confirmée : toute modification d'un module `src/` exige un bump de requirements.txt pour être prise en compte.**
+
+### Reste à faire (proposé, non lancé)
+- **42 explications** avec exposants/fractions aplatis (Kaplan 33, UWorld 6, Extra_QB 3), ex. `(1 + 0.0225)4`, `d543f847` (fraction déstructurée). Détection : regex `\(1\s*[+−-]\s*[^()]{1,20}\)\s?[–−-]?\d{1,3}` sur `explanation_en`. À reconstruire question par question avec recalcul.
+- Migration `use_container_width`→`width="stretch"` et `components.v1.html`→`st.iframe` (à tester en navigateur, le cookie d'auth en dépend), puis relever le pin.
+- `explanation_fr` vide sur les 7 249 questions (l'app gère le cas, affichage EN seul).
+- `scripts/audit_questions.py` : le seuil `MIN_EXPL_LEN=50` signale 39 explications Kaplan courtes mais légitimes (faux positifs) ; 2 "tables manquantes" également faux positifs (données en prose).
+- Lint : `pages/2_Quiz.py:263` f-string sans placeholder, imports inutilisés (`random`, `Any`, `Optional`).
 
 ---
 
