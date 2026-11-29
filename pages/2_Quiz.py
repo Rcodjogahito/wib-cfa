@@ -16,6 +16,7 @@ from src.styles import inject_styles, render_page_header, render_sidebar_brand, 
 st.set_page_config(page_title="Quiz — WIB CFA", page_icon="🎯", layout="wide", initial_sidebar_state="collapsed")
 inject_styles()
 
+_authed = require_auth()  # before the sidebar, so a cookie-restored session shows the user menu
 with st.sidebar:
     render_sidebar_brand()
     st.divider()
@@ -30,10 +31,10 @@ with st.sidebar:
     st.page_link("pages/5_Exam_Simulator.py", label="Exam Simulator", icon="⏱️")
     st.divider()
     if st.session_state.get("user_id"):
-        if st.button("Sign out", use_container_width=True):
+        if st.button("Sign out", width="stretch"):
             logout()
 
-if not require_auth():
+if not _authed:
     st.stop()
 
 user = get_current_user()
@@ -98,7 +99,7 @@ if not state["quiz_active"]:
             unsafe_allow_html=True,
         )
         _rb1, _rb2 = st.columns(2)
-        if _rb1.button("Resume →", type="primary", use_container_width=True, key="quiz_resume"):
+        if _rb1.button("Resume →", type="primary", width="stretch", key="quiz_resume"):
             _ans_r = {int(k): v for k, v in _cand.get("quiz_answers", {}).items()}
             state.update({
                 "quiz_active": True,
@@ -115,7 +116,7 @@ if not state["quiz_active"]:
             state.pop("_quiz_restore_candidate", None)
             state.pop("_quiz_restore_checked", None)
             st.rerun()
-        if _rb2.button("Start new quiz", use_container_width=True, key="quiz_discard"):
+        if _rb2.button("Start new quiz", width="stretch", key="quiz_discard"):
             db.clear_quiz_progress(user["id"])
             state.pop("_quiz_restore_candidate", None)
             state.pop("_quiz_restore_checked", None)
@@ -142,7 +143,7 @@ if not state["quiz_active"]:
 
     use_timer = st.checkbox("Global timer (1 min 30 s / question)", value=False)
 
-    if st.button("Start quiz", use_container_width=True, type="primary"):
+    if st.button("Start quiz", width="stretch", type="primary"):
         topic = None if topic_choice == "All (Adaptive)" else topic_choice
 
         if topic_choice == "All (Adaptive)":
@@ -260,7 +261,7 @@ if idx >= total:
             st.markdown(
                 f'<div class="{cls}">{icon} Q{i+1}. {preview}'
                 + (f' — <b>Your answer: {selected}</b> · Correct: <b>{correct_ans}</b>' if not r["correct"] else "")
-                + f'</div>',
+                + '</div>',
                 unsafe_allow_html=True,
             )
             if not r["correct"] or _show_all_expls:
@@ -273,7 +274,7 @@ if idx >= total:
                 render_explanation(expl_parts)
 
     col1, col2, col3 = st.columns(3)
-    if col1.button("Restart", use_container_width=True):
+    if col1.button("Restart", width="stretch"):
         state["quiz_idx"] = 0
         state["quiz_answers"] = {}
         state["quiz_q_starts"] = {0: time.time()}
@@ -281,7 +282,7 @@ if idx >= total:
         state.pop("quiz_saved", None)
         state.pop("quiz_pending", None)
         st.rerun()
-    if col2.button("New quiz", use_container_width=True, type="primary"):
+    if col2.button("New quiz", width="stretch", type="primary"):
         db.clear_quiz_progress(user["id"])
         for k in ["quiz_active", "quiz_questions", "quiz_idx", "quiz_answers",
                   "quiz_q_starts", "quiz_start", "quiz_use_timer", "quiz_topic",
@@ -289,7 +290,7 @@ if idx >= total:
                   "_quiz_restore_candidate"]:
             state.pop(k, None)
         st.rerun()
-    if col3.button("View progress", use_container_width=True):
+    if col3.button("View progress", width="stretch"):
         st.switch_page("pages/4_Progress.py")
     st.stop()
 
@@ -379,12 +380,12 @@ if not answered:
         )
     for letter, option in [("A", q["option_a"]), ("B", q["option_b"]), ("C", q["option_c"])]:
         prefix = "✓  " if pending_letter == letter else ""
-        if st.button(f"{prefix}{letter}.  {fix_ligature_artifacts(option)}", key=f"q_{idx}_{letter}", use_container_width=True):
+        if st.button(f"{prefix}{letter}.  {fix_ligature_artifacts(option)}", key=f"q_{idx}_{letter}", width="stretch"):
             pending[idx] = letter
             st.rerun()
     if pending_letter:
         st.markdown("")
-        if st.button("Confirm", key="quiz_validate", type="primary", use_container_width=True):
+        if st.button("Confirm", key="quiz_validate", type="primary", width="stretch"):
             correct = pending_letter == q["correct_answer"]
             time_sec = int(time.time() - q_starts.get(idx, time.time()))
             db.save_attempt(
@@ -418,7 +419,7 @@ else:
         else:
             prefix = ""
         st.button(f"{prefix}{letter}.  {fix_ligature_artifacts(option)}", key=f"q_{idx}_{letter}",
-                  use_container_width=True, disabled=True)
+                  width="stretch", disabled=True)
 
 # ── Feedback ──────────────────────────────────────────────────────────────────
 if answered:
@@ -438,19 +439,19 @@ if answered:
     render_explanation(expl_parts)
     st.markdown("")
     _next_label_inline = "View results →" if idx == total - 1 else "Next question →"
-    if st.button(_next_label_inline, key="qnav_next_inline", type="primary", use_container_width=True):
+    if st.button(_next_label_inline, key="qnav_next_inline", type="primary", width="stretch"):
         state["quiz_idx"] += 1
         st.rerun()
 
 # ── Navigation bar ────────────────────────────────────────────────────────────
 nav1, _nav_mid, nav3 = st.columns([1, 4, 1])
 with nav1:
-    if st.button("← Prev", disabled=(idx == 0), use_container_width=True, key="qnav_prev"):
+    if st.button("← Prev", disabled=(idx == 0), width="stretch", key="qnav_prev"):
         state["quiz_idx"] -= 1
         st.rerun()
 with nav3:
     next_label = "Results →" if idx == total - 1 else "Next →"
-    if st.button(next_label, use_container_width=True, key="qnav_next"):
+    if st.button(next_label, width="stretch", key="qnav_next"):
         state["quiz_idx"] += 1
         st.rerun()
 
@@ -476,13 +477,13 @@ with _tcol:
         all_done = answered_count == total
         if st.button(
             "Finish quiz" if all_done else f"Finish quiz ({answered_count}/{total} answered)",
-            use_container_width=True,
+            width="stretch",
             type="primary" if all_done else "secondary",
         ):
             state["quiz_idx"] = total
             st.rerun()
 with _rcol:
-    if st.button("Restart", use_container_width=True, key="quiz_restart"):
+    if st.button("Restart", width="stretch", key="quiz_restart"):
         state["quiz_idx"] = 0
         state["quiz_answers"] = {}
         state["quiz_q_starts"] = {0: time.time()}

@@ -21,6 +21,7 @@ st.set_page_config(
 )
 inject_styles()
 
+_authed = require_auth()  # before the sidebar, so a cookie-restored session shows the user menu
 with st.sidebar:
     render_sidebar_brand()
     st.divider()
@@ -35,10 +36,10 @@ with st.sidebar:
     st.page_link("pages/5_Exam_Simulator.py", label="Exam Simulator", icon="⏱️")
     st.divider()
     if st.session_state.get("user_id"):
-        if st.button("Sign out", use_container_width=True):
+        if st.button("Sign out", width="stretch"):
             logout()
 
-if not require_auth():
+if not _authed:
     st.stop()
 
 user = get_current_user()
@@ -158,7 +159,7 @@ if mode == "Leitner mode (adaptive)" and "fc_cards" not in state:
         )
 
 st.divider()
-if st.button("New session", use_container_width=True, type="secondary"):
+if st.button("New session", width="stretch", type="secondary"):
     _clear_session()
     st.rerun()
 
@@ -292,10 +293,10 @@ if idx >= total:
                 )
 
     btn1, btn2 = st.columns(2)
-    if btn1.button("New session", use_container_width=True):
+    if btn1.button("New session", width="stretch"):
         _clear_session()
         st.rerun()
-    if btn2.button("View progress", use_container_width=True):
+    if btn2.button("View progress", width="stretch"):
         st.switch_page("pages/4_Progress.py")
     st.stop()
 
@@ -326,10 +327,10 @@ if not flipped:
         unsafe_allow_html=True,
     )
     fc1, fc2 = st.columns([3, 1])
-    if fc1.button("Reveal", use_container_width=True):
+    if fc1.button("Reveal", width="stretch"):
         state["fc_flipped"] = True
         st.rerun()
-    if fc2.button("Next →", use_container_width=True):
+    if fc2.button("Next →", width="stretch"):
         state["fc_idx"] += 1
         state["fc_flipped"] = False
         st.rerun()
@@ -366,7 +367,7 @@ else:
 
     st.markdown('<div class="fc-rate-row">', unsafe_allow_html=True)
     col_knew, col_study, col_skip = st.columns(3)
-    if col_knew.button("I knew it ✓", use_container_width=True):
+    if col_knew.button("I knew it ✓", width="stretch"):
         state["fc_knew"] += 1
         state["fc_idx"] += 1
         state["fc_flipped"] = False
@@ -375,7 +376,7 @@ else:
             db.update_leitner_card(user["id"], card["id"], knew_it=True)
             state["fc_leitner_states"] = db.get_leitner_states(user["id"])
         st.rerun()
-    if col_study.button("Study more", use_container_width=True):
+    if col_study.button("Study more", width="stretch"):
         state["fc_study"] += 1
         state["fc_idx"] += 1
         state["fc_flipped"] = False
@@ -384,7 +385,7 @@ else:
             db.update_leitner_card(user["id"], card["id"], knew_it=False)
             state["fc_leitner_states"] = db.get_leitner_states(user["id"])
         st.rerun()
-    if col_skip.button("Skip →", use_container_width=True):
+    if col_skip.button("Skip →", width="stretch"):
         state["fc_idx"] += 1
         state["fc_flipped"] = False
         st.rerun()

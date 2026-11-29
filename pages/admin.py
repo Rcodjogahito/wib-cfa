@@ -44,7 +44,7 @@ with st.sidebar:
     st.divider()
     st.page_link("pages/admin.py", label="Admin", icon="🔐")
     st.divider()
-    if st.button("Sign out", use_container_width=True):
+    if st.button("Sign out", width="stretch"):
         logout()
 
 # ── Content ───────────────────────────────────────────────────────────────────
@@ -123,7 +123,7 @@ for u in users:
 df = pd.DataFrame(rows)
 st.dataframe(
     df,
-    use_container_width=True,
+    width="stretch",
     hide_index=True,
     column_config={
         "Sessions": st.column_config.NumberColumn(format="%d"),
@@ -167,8 +167,8 @@ def _fetch_all_questions_for_audit():
 
 
 col_a, col_b = st.columns(2)
-run_audit = col_a.button("Run Answer Consistency Audit", type="primary", use_container_width=True)
-clear_audit = col_b.button("Clear results", use_container_width=True)
+run_audit = col_a.button("Run Answer Consistency Audit", type="primary", width="stretch")
+clear_audit = col_b.button("Clear results", width="stretch")
 
 if clear_audit:
     st.session_state["admin_audit"] = {}
@@ -233,13 +233,13 @@ if _audit_state.get("results"):
                     "Détecté": detected,
                     "Question / Expl.": snip[:120],
                 })
-            st.dataframe(pd.DataFrame(_rows), use_container_width=True, hide_index=True)
+            st.dataframe(pd.DataFrame(_rows), width="stretch", hide_index=True)
 
         if not _audit_state.get("fixes_applied"):
             if st.button(
                 f"Apply {high_conf} Fixes (correct_answer → valeur cohérente avec l'explication)",
                 type="primary",
-                use_container_width=True,
+                width="stretch",
                 key="apply_fixes_btn",
             ):
                 sb = db.sb
@@ -255,7 +255,7 @@ if _audit_state.get("results"):
                                 {"correct_answer": detected}
                             ).eq("id", qid).execute()
                             done += 1
-                        except Exception as _e:
+                        except Exception:
                             errors += 1
                         pbar.progress((i + 1) / len(fix_list),
                                       text=f"{i+1}/{len(fix_list)} — {done} OK, {errors} erreurs")
@@ -286,6 +286,6 @@ if _audit_state.get("results"):
                     "Overlap →": detected,
                     "Extrait": snip[:100],
                 })
-            st.dataframe(pd.DataFrame(_p3_rows), use_container_width=True, hide_index=True)
+            st.dataframe(pd.DataFrame(_p3_rows), width="stretch", hide_index=True)
             if len(p3) > 100:
                 st.caption(f"… et {len(p3)-100} autres")

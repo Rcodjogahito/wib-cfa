@@ -9,6 +9,18 @@ import streamlit as st
 import streamlit.components.v1 as _components
 
 
+def run_js(html: str) -> None:
+    """Run a script in an invisible iframe that can reach the parent document.
+
+    st.iframe replaces st.components.v1.html (removal announced after
+    2026-06-01); older Streamlit versions without st.iframe use the legacy call.
+    """
+    if hasattr(st, "iframe"):
+        st.iframe(html, height=1)
+    else:
+        _components.html(html, height=0)
+
+
 # ── Ligature artifact fix (PDF import data issue) ─────────────────────────────
 
 def _liga_case(template: str):
@@ -110,6 +122,12 @@ def inject_styles():
         <style>
         /* ── Hide Streamlit chrome ─────────────────────────────────────── */
         [data-testid="stDecoration"]     { display: none !important; }
+        /* run_js() helper iframes: keep them in the DOM (their script must run) but take no space */
+        [data-testid="stElementContainer"]:has(> iframe[title="st.iframe"]),
+        [data-testid="stElementContainer"]:has(> iframe[title="st.iframe"]) > iframe {
+            position: absolute !important; width: 0 !important; height: 0 !important;
+            overflow: hidden !important; border: 0 !important; margin: 0 !important; padding: 0 !important;
+        }
         #MainMenu                        { display: none !important; }
         footer                           { display: none !important; }
 
@@ -973,7 +991,7 @@ def _hide_toolbar_js():
     MutationObserver re-fires after every sidebar interaction and repositions
     the wrong button.
     """
-    _components.html(
+    run_js(
         """
         <script>
         (function() {
@@ -1172,9 +1190,7 @@ def _hide_toolbar_js():
             }, 120000);
         })();
         </script>
-        """,
-        height=0,
-        scrolling=False,
+        """
     )
 
 

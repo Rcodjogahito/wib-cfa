@@ -50,15 +50,16 @@ def _sidebar():
                 st.divider()
                 st.page_link("pages/admin.py", label="Admin", icon="🔐")
             st.divider()
-            if st.button("Sign out", use_container_width=True):
+            if st.button("Sign out", width="stretch"):
                 logout()
 
 
+_authed = require_auth()  # before the sidebar, so a cookie-restored session shows the user menu
 _sidebar()
 
 # ── Auth gate ─────────────────────────────────────────────────────────────────
 
-if not require_auth():
+if not _authed:
     st.stop()
 
 user = get_current_user()
@@ -172,7 +173,7 @@ def _run_diagnostic():
                 prefix = ""
             opt_text = fix_ligature_artifacts(q[opt_key])
             st.button(f"{prefix}{letter}.  {opt_text}", key=f"d_{letter}_{idx}",
-                      use_container_width=True, disabled=True)
+                      width="stretch", disabled=True)
         if prev["correct"]:
             st.markdown('<div class="answer-correct">Correct!</div>', unsafe_allow_html=True)
         else:
@@ -185,11 +186,11 @@ def _run_diagnostic():
         st.markdown("")
         next_q = next((i for i in range(total) if i not in answered_set), None)
         if next_q is not None:
-            if st.button("Next question →", key="diag_next_q", type="primary", use_container_width=True):
+            if st.button("Next question →", key="diag_next_q", type="primary", width="stretch"):
                 state["diag_view_idx"] = next_q
                 st.rerun()
         else:
-            if st.button("See my results →", key="diag_see_results", type="primary", use_container_width=True):
+            if st.button("See my results →", key="diag_see_results", type="primary", width="stretch"):
                 st.rerun()
     else:
         diag_pending = state.setdefault("diag_pending", {})
@@ -208,13 +209,13 @@ def _run_diagnostic():
         for letter, opt_key in [("A", "option_a"), ("B", "option_b"), ("C", "option_c")]:
             prefix = "✓  " if pending_letter == letter else ""
             opt_text = fix_ligature_artifacts(q[opt_key])
-            if st.button(f"{prefix}{letter}.  {opt_text}", key=f"d_{letter}_{idx}", use_container_width=True):
+            if st.button(f"{prefix}{letter}.  {opt_text}", key=f"d_{letter}_{idx}", width="stretch"):
                 diag_pending[idx] = letter
                 st.rerun()
 
         if pending_letter:
             st.markdown("")
-            if st.button("Confirm", key="diag_validate", type="primary", use_container_width=True):
+            if st.button("Confirm", key="diag_validate", type="primary", width="stretch"):
                 correct = pending_letter == q["correct_answer"]
                 state["diag_answers"].append({
                     "question_id": q["id"],
@@ -246,11 +247,11 @@ def _run_diagnostic():
     st.markdown('<div class="nav-row">', unsafe_allow_html=True)
     dnav1, _dmid, dnav3 = st.columns([1, 4, 1])
     with dnav1:
-        if st.button("← Prev", disabled=(idx == 0), use_container_width=True, key="dnav_prev"):
+        if st.button("← Prev", disabled=(idx == 0), width="stretch", key="dnav_prev"):
             state["diag_view_idx"] -= 1
             st.rerun()
     with dnav3:
-        if st.button("Next →", disabled=(idx >= total - 1), use_container_width=True, key="dnav_next"):
+        if st.button("Next →", disabled=(idx >= total - 1), width="stretch", key="dnav_next"):
             state["diag_view_idx"] += 1
             st.rerun()
     st.markdown('</div>', unsafe_allow_html=True)
@@ -260,10 +261,10 @@ def _run_diagnostic():
     if state.get("diag_reset_confirm"):
         st.warning("Are you sure you want to restart from the beginning? All progress will be lost.")
         rc1, rc2 = st.columns(2)
-        if rc1.button("Cancel", key="diag_reset_cancel", use_container_width=True):
+        if rc1.button("Cancel", key="diag_reset_cancel", width="stretch"):
             state.pop("diag_reset_confirm", None)
             st.rerun()
-        if rc2.button("Restart", key="diag_reset_yes", type="primary", use_container_width=True):
+        if rc2.button("Restart", key="diag_reset_yes", type="primary", width="stretch"):
             _reset_diagnostic()
     else:
         if st.button("↺ Restart from the beginning", key="diag_reset_btn"):
@@ -345,7 +346,7 @@ def _finish_diagnostic(qs, answers):
             unsafe_allow_html=True,
         )
 
-    if st.button("Start training →", use_container_width=True, type="primary"):
+    if st.button("Start training →", width="stretch", type="primary"):
         st.switch_page("pages/2_Quiz.py")
 
 
@@ -507,7 +508,7 @@ with _ctx_col:
             unsafe_allow_html=True,
         )
 with _date_col:
-    with st.popover("📅", use_container_width=True):
+    with st.popover("📅", width="stretch"):
         st.markdown("**Exam date**")
         _default_dt = (
             _date.fromisoformat(exam_date_str)
@@ -521,10 +522,10 @@ with _date_col:
             label_visibility="collapsed",
         )
         _dc1, _dc2 = st.columns(2)
-        if _dc1.button("Save", type="primary", use_container_width=True, key="save_exam_date"):
+        if _dc1.button("Save", type="primary", width="stretch", key="save_exam_date"):
             db.save_exam_date_pref(user["id"], str(_new_dt))
             st.rerun()
-        if _dc2.button("Clear", use_container_width=True, key="clear_exam_date",
+        if _dc2.button("Clear", width="stretch", key="clear_exam_date",
                        disabled=not bool(exam_date_str)):
             db.save_exam_date_pref(user["id"], "")
             st.rerun()
@@ -558,7 +559,7 @@ with col_left:
         margin=dict(l=40, r=40, t=20, b=20),
         height=360,
     )
-    st.plotly_chart(fig, use_container_width=True)
+    st.plotly_chart(fig, width="stretch")
 
 with col_right:
     st.markdown('<div class="section-header">Priority weak areas</div>', unsafe_allow_html=True)

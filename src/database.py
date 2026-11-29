@@ -8,7 +8,7 @@ import sqlite3
 import os
 import uuid
 from datetime import datetime, timedelta, timezone
-from typing import Optional, List, Dict, Any
+from typing import Optional, List, Dict
 
 
 import streamlit as st
@@ -632,7 +632,6 @@ class Database:
         return sid
 
     def get_sessions(self, user_id: str) -> List[Dict]:
-        _HIDDEN = ("diag_progress", "leitner_state", "quiz_progress", "exam_date_pref")
         if self.sb:
             res = (self.sb.table("user_sessions").select("*")
                    .eq("user_id", user_id)

@@ -14,6 +14,7 @@ from src.styles import inject_styles, metric_card, render_page_header, render_si
 st.set_page_config(page_title="Progress — WIB CFA", page_icon="📈", layout="wide", initial_sidebar_state="collapsed")
 inject_styles()
 
+_authed = require_auth()  # before the sidebar, so a cookie-restored session shows the user menu
 with st.sidebar:
     render_sidebar_brand()
     st.divider()
@@ -28,10 +29,10 @@ with st.sidebar:
     st.page_link("pages/5_Exam_Simulator.py", label="Exam Simulator", icon="⏱️")
     st.divider()
     if st.session_state.get("user_id"):
-        if st.button("Sign out", use_container_width=True):
+        if st.button("Sign out", width="stretch"):
             logout()
 
-if not require_auth():
+if not _authed:
     st.stop()
 
 user = get_current_user()
@@ -110,7 +111,7 @@ with col_radar:
         margin=dict(l=40, r=40, t=20, b=20),
         height=380,
     )
-    st.plotly_chart(fig_radar, use_container_width=True)
+    st.plotly_chart(fig_radar, width="stretch")
 
 with col_gauge:
     st.markdown('<div class="section-header">Readiness score</div>', unsafe_allow_html=True)
@@ -140,7 +141,7 @@ with col_gauge:
         margin=dict(l=20, r=20, t=60, b=20),
         height=300,
     )
-    st.plotly_chart(fig_gauge, use_container_width=True)
+    st.plotly_chart(fig_gauge, width="stretch")
 
     # Weak areas
     weak = weak_topics(mastery, threshold=50)
@@ -226,7 +227,7 @@ if sessions:
         margin=dict(l=40, r=20, t=20, b=40),
         height=280,
     )
-    st.plotly_chart(fig_hist, use_container_width=True)
+    st.plotly_chart(fig_hist, width="stretch")
 
     # Session table
     with st.expander("All sessions"):
@@ -248,6 +249,6 @@ else:
 st.markdown("---")
 st.markdown('<div class="section-header">Continue training</div>', unsafe_allow_html=True)
 cta1, cta2, cta3 = st.columns(3)
-cta1.page_link("pages/2_Quiz.py", label="Start a Quiz", icon="🎯", use_container_width=True)
-cta2.page_link("pages/5_Exam_Simulator.py", label="Simulate exam", icon="⏱️", use_container_width=True)
-cta3.page_link("pages/1_Study.py", label="Review notes", icon="📖", use_container_width=True)
+cta1.page_link("pages/2_Quiz.py", label="Start a Quiz", icon="🎯", width="stretch")
+cta2.page_link("pages/5_Exam_Simulator.py", label="Simulate exam", icon="⏱️", width="stretch")
+cta3.page_link("pages/1_Study.py", label="Review notes", icon="📖", width="stretch")

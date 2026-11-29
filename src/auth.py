@@ -18,7 +18,7 @@ from __future__ import annotations
 import re as _re
 
 import streamlit as st
-import streamlit.components.v1 as _components
+from src.styles import run_js
 
 from src.database import get_db
 
@@ -44,29 +44,27 @@ _MAX_AGE = 60 * 60 * 24 * 90  # 90 days
 
 def _write_cookie(user_id: str) -> None:
     c = f"{_COOKIE}={user_id}; max-age={_MAX_AGE}; path=/; SameSite=Lax"
-    _components.html(
+    run_js(
         f"""<script>
         (function(){{
             var c="{c}";
             try{{window.parent.document.cookie=c;}}catch(e){{}}
             try{{document.cookie=c;}}catch(e){{}}
         }})();
-        </script>""",
-        height=0,
+        </script>"""
     )
 
 
 def _erase_cookie() -> None:
     c = f"{_COOKIE}=; max-age=0; path=/; SameSite=Lax"
-    _components.html(
+    run_js(
         f"""<script>
         (function(){{
             var c="{c}";
             try{{window.parent.document.cookie=c;}}catch(e){{}}
             try{{document.cookie=c;}}catch(e){{}}
         }})();
-        </script>""",
-        height=0,
+        </script>"""
     )
 
 
@@ -99,7 +97,6 @@ def _try_restore_from_cookie() -> bool:
     if not user:
         return False
     _load_session(user)
-    _write_cookie(uid)
     return True
 
 
@@ -117,14 +114,30 @@ def _start_keepalive() -> None:
         _keepalive_fragment()
 
 
+def _sync_cookie_with_session() -> None:
+    """Write (or erase) the session cookie from a normal, complete page run.
+
+    Writing it right before st.rerun() raced with the rerun: the browser often
+    never executed the script, so the user was logged out on the next visit.
+    The script is re-sent on every run until the browser reports the cookie
+    (st.context.cookies is refreshed on each full page load).
+    """
+    uid = st.session_state.get("user_id")
+    current = _read_cookie()
+    if uid and (current != uid or st.session_state.get("_cookie_erased")):
+        _write_cookie(uid)
+    elif not uid and current and current == st.session_state.get("_logged_out_uid"):
+        _erase_cookie()
+        st.session_state["_cookie_erased"] = True
+
+
 def require_auth() -> bool:
     """Return True if authenticated; show login form and return False otherwise."""
-    if st.session_state.get("user_id"):
+    if st.session_state.get("user_id") or _try_restore_from_cookie():
+        _sync_cookie_with_session()
         _start_keepalive()
         return True
-    if _try_restore_from_cookie():
-        _start_keepalive()
-        return True
+    _sync_cookie_with_session()
     _render_login_form()
     return False
 
@@ -173,7 +186,7 @@ def _render_login_form() -> None:
 
             submitted = st.form_submit_button(
                 "Enter WIB →",
-                use_container_width=True,
+                width="stretch",
                 type="primary",
             )
 
@@ -203,13 +216,11 @@ def _render_login_form() -> None:
             user = db.get_or_create_user(composite_key, raw_pseudo)
             _load_session(user)
             st.session_state.pop("_logged_out_uid", None)
-            _write_cookie(user["id"])
-            st.rerun()
+            st.rerun()  # cookie written by _sync_cookie_with_session() on the next run
 
 
 def logout() -> None:
     uid = st.session_state.get("user_id", "")
-    _erase_cookie()
     for key in ["user_id", "user_email", "user_first_name", "user_username",
                 "diagnostic_done", "diagnostic_score"]:
         st.session_state.pop(key, None)

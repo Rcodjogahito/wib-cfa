@@ -12,6 +12,7 @@ from src.styles import inject_styles, render_page_header, render_sidebar_brand, 
 st.set_page_config(page_title="Study Notes — WIB CFA", page_icon="📖", layout="wide", initial_sidebar_state="collapsed")
 inject_styles()
 
+_authed = require_auth()  # before the sidebar, so a cookie-restored session shows the user menu
 with st.sidebar:
     render_sidebar_brand()
     st.divider()
@@ -26,10 +27,10 @@ with st.sidebar:
     st.page_link("pages/5_Exam_Simulator.py", label="Exam Simulator", icon="⏱️")
     st.divider()
     if st.session_state.get("user_id"):
-        if st.button("Sign out", use_container_width=True):
+        if st.button("Sign out", width="stretch"):
             logout()
 
-if not require_auth():
+if not _authed:
     st.stop()
 
 render_page_header(
@@ -105,6 +106,6 @@ st.markdown(
     f'Start a quiz on <em>{selected_topic}</em></div>',
     unsafe_allow_html=True,
 )
-if st.button(f"🎯  Quiz — {selected_topic}", use_container_width=True, type="primary"):
+if st.button(f"🎯  Quiz — {selected_topic}", width="stretch", type="primary"):
     st.session_state["quiz_preselect_topic"] = selected_topic
     st.switch_page("pages/2_Quiz.py")

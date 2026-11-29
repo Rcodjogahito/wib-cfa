@@ -2,7 +2,7 @@
 WIB CFA — Progress analytics helpers.
 """
 
-from typing import Dict, List, Optional
+from typing import Dict, List
 from src.auth import CFA_TOPICS
 
 

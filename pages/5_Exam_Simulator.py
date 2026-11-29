@@ -3,7 +3,6 @@ WIB CFA — Exam Simulator.
 CFA Level 1 compliant: 2×90Q×135min full exam, official topic weights, no mid-exam feedback.
 """
 
-import random
 import time
 
 import plotly.graph_objects as go
@@ -26,6 +25,7 @@ st.set_page_config(
 )
 inject_styles()
 
+_authed = require_auth()  # before the sidebar, so a cookie-restored session shows the user menu
 with st.sidebar:
     render_sidebar_brand()
     st.divider()
@@ -40,10 +40,10 @@ with st.sidebar:
     st.page_link("pages/5_Exam_Simulator.py", label="Exam Simulator", icon="⏱️")
     st.divider()
     if st.session_state.get("user_id"):
-        if st.button("Sign out", use_container_width=True):
+        if st.button("Sign out", width="stretch"):
             logout()
 
-if not require_auth():
+if not _authed:
     st.stop()
 
 user = get_current_user()
@@ -175,7 +175,7 @@ if not state["exam_active"]:
                 unsafe_allow_html=True,
             )
             if st.button(f"Start {name}", key=f"start_{name}",
-                         use_container_width=True, type="primary"):
+                         width="stretch", type="primary"):
                 questions = _fetch_questions(cfg["topic_counts"])
                 if len(questions) < cfg["n"]:
                     st.error(
@@ -350,7 +350,7 @@ if state.get("exam_submitted"):
         margin=dict(l=20, r=20, t=20, b=80),
         height=320,
     )
-    st.plotly_chart(fig, use_container_width=True)
+    st.plotly_chart(fig, width="stretch")
 
     cols = st.columns(min(5, len(topics)))
     for i, t in enumerate(topics):
@@ -395,7 +395,7 @@ if state.get("exam_submitted"):
             render_explanation(_parts)
 
     btn1, btn2, btn3 = st.columns(3)
-    if btn1.button("Restart same exam", use_container_width=True):
+    if btn1.button("Restart same exam", width="stretch"):
         now = time.time()
         state.update({
             "exam_idx": 0,
@@ -410,14 +410,14 @@ if state.get("exam_submitted"):
         })
         state.pop("exam_restart_confirm", None)
         st.rerun()
-    if btn2.button("New exam", use_container_width=True, type="primary"):
+    if btn2.button("New exam", width="stretch", type="primary"):
         for k in ["exam_active", "exam_config", "exam_name", "exam_questions",
                   "exam_idx", "exam_answers", "exam_flagged", "exam_start",
                   "exam_session1_start", "exam_session2_start",
                   "exam_submitted", "exam_saved", "exam_phase", "exam_restart_confirm"]:
             state.pop(k, None)
         st.rerun()
-    if btn3.button("View progress", use_container_width=True):
+    if btn3.button("View progress", width="stretch"):
         st.switch_page("pages/4_Progress.py")
     st.stop()
 
@@ -450,7 +450,7 @@ if state.get("exam_phase") == "break":
     )
     _, c2, _ = st.columns([1, 2, 1])
     with c2:
-        if st.button("Start Session 2 →", type="primary", use_container_width=True):
+        if st.button("Start Session 2 →", type="primary", width="stretch"):
             now = time.time()
             state["exam_phase"] = 2
             state["exam_session2_start"] = now
@@ -542,7 +542,7 @@ _exam_timer()
 
 if sess_answered >= sess_total // 2:
     btn_label = "Submit Session 1 →" if is_full and phase == 1 else "Submit Exam"
-    if st.button(btn_label, key="submit_top", type="primary", use_container_width=True):
+    if st.button(btn_label, key="submit_top", type="primary", width="stretch"):
         if is_full and phase == 1:
             state["exam_phase"] = "break"
         else:
@@ -589,7 +589,7 @@ if current_answer:
 for letter, text in [("A", q["option_a"]), ("B", q["option_b"]), ("C", q["option_c"])]:
     prefix = "✓  " if current_answer == letter else ""
     if st.button(f"{prefix}{letter}.  {fix_ligature_artifacts(text)}", key=f"exam_{idx}_{letter}",
-                 use_container_width=True):
+                 width="stretch"):
         state["exam_answers"][idx] = letter
         st.rerun()
 
@@ -629,7 +629,7 @@ if sess_unanswered > 0:
     st.warning(f"{sess_unanswered} unanswered question(s) in this session.")
 
 submit_label = "Submit Session 1 →" if is_full and phase == 1 else "Submit Exam"
-if st.button(submit_label, type="primary", use_container_width=True):
+if st.button(submit_label, type="primary", width="stretch"):
     if is_full and phase == 1:
         state["exam_phase"] = "break"
     else:
@@ -641,10 +641,10 @@ if st.button(submit_label, type="primary", use_container_width=True):
 if state.get("exam_restart_confirm"):
     st.warning("Restarting will clear all your answers and reset the timer.")
     rc1, rc2 = st.columns(2)
-    if rc1.button("Cancel", use_container_width=True, key="exam_restart_cancel"):
+    if rc1.button("Cancel", width="stretch", key="exam_restart_cancel"):
         state.pop("exam_restart_confirm", None)
         st.rerun()
-    if rc2.button("Yes, restart", use_container_width=True, type="primary",
+    if rc2.button("Yes, restart", width="stretch", type="primary",
                   key="exam_restart_yes"):
         now = time.time()
         state.update({
@@ -661,7 +661,7 @@ if state.get("exam_restart_confirm"):
         state.pop("exam_restart_confirm", None)
         st.rerun()
 else:
-    if st.button("Restart exam", use_container_width=True, key="exam_restart_btn"):
+    if st.button("Restart exam", width="stretch", key="exam_restart_btn"):
         state["exam_restart_confirm"] = True
         st.rerun()
 
