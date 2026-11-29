@@ -276,18 +276,21 @@ def activate_universe(universe: str) -> None:
     from src.database import get_db
 
     ss = st.session_state
+    # Database work first, session changes last: if the run is interrupted in
+    # between, the session is untouched and the activation simply happens again.
+    done, score = False, None
+    uid = ss.get("user_id")
+    if uid:
+        db = get_db()
+        done, score = db.get_diagnostic_status(uid, universe)
+        db.touch_universe(uid, universe)
+
     for k in list(ss.keys()):
         if k not in _KEEP_ON_SWITCH:
             del ss[k]
-    ss["universe"] = universe
-
-    db = get_db()
-    uid = ss.get("user_id")
-    if uid:
-        done, score = db.get_diagnostic_status(uid, universe)
-        ss["diagnostic_done"] = done
-        ss["diagnostic_score"] = score
-        db.touch_universe(uid, universe)
+    ss["diagnostic_done"] = done
+    ss["diagnostic_score"] = score
+    ss["universe"] = universe  # set last: marks the activation as complete
 
 
 def require_universe() -> str:
@@ -344,6 +347,8 @@ def request_universe_picker() -> None:
 
 def apply_pending_choice() -> None:
     """Home: activate the universe chosen through choose_universe(), if any."""
-    choice = st.session_state.pop("_universe_choice", None)
+    choice = st.session_state.get("_universe_choice")
     if choice in available_universes():
-        activate_universe(choice)  # clears every other key, incl. _universe_picker
+        activate_universe(choice)  # clears every other key, incl. this choice
+    else:
+        st.session_state.pop("_universe_choice", None)
