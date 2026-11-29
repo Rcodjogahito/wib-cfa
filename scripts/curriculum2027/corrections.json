@@ -1,0 +1,36 @@
+{
+  "_doc": "Curated corrections applied on top of the ePub extraction. Each entry replaces an exact substring (must occur exactly once in the field) and records why. Sources: official errata (CFA Institute, Sept 2026 notice), PDF text when the ePub diverges from it, or an obvious source typo verified against the question itself.",
+  "corrections": [
+    {
+      "ref": "V01-LM10-CS-007",
+      "field": "solution",
+      "old": "Using Equation 23,  ⟦\\hat{{Y}_{f}}\\pm {t}_{\\text{critical for }\\alpha\\text{}/2}{s}_{\\text{Excess Return of the Market }f}⟧ , we can compute the confidence interval as:\n\n⟦\\begin{array}{l}\\hat{{Y}_{f}}\\pm {t}_{\\text{critical for }\\alpha\\text{}/2}{s}_{f}=\\hat{{\\beta}_{1}}\\pm \\text{(critical value)}\\times \\text{(standard error)} \\\\ =1.3684\\pm 1.96\\times 0.084=1.3684\\pm 0.1646.\\end{array}⟧",
+      "new": "Using an equation similar to Equation 23, we can compute the confidence interval for the beta estimate as:\n\n⟦\\begin{array}{l}\\hat{{\\beta}_{1}}\\pm \\text{(critical value)}\\times \\text{(standard error)} \\\\ =1.3684\\pm 1.96\\times 0.084=1.3684\\pm 0.1646.\\end{array}⟧",
+      "source": "errata",
+      "reason": "Official errata 2 July 2026 (QM LM10, 10.5, PDF page 560, Question 4 Solution): 'Using Equation 23, ...' replaced by 'Using an equation similar to Equation 23, we can compute the confidence interval for the beta estimate as: beta1-hat +/- (critical value) x (standard error) = 1.3684 +/- 1.96 x 0.084 = 1.3684 +/- 0.1646.' The ePub and the PDF still carry the old text."
+    },
+    {
+      "ref": "V01-LM10-PP-010",
+      "field": "stem",
+      "old": "in Exhibit 31 indicates",
+      "new": "in Exhibit 1 indicates",
+      "source": "pdf",
+      "reason": "ePub typo: the PDF reads 'Exhibit 1', and the vignette of questions 8-11 contains Exhibit 1 (Summary of Regression Results); there is no Exhibit 31 in these practice problems."
+    },
+    {
+      "ref": "V01-LM09-PT-006",
+      "field": "solution",
+      "old": "B is incorrect: Monte Carlo simulation allows for flexibility",
+      "new": "A is incorrect: Monte Carlo simulation allows for flexibility",
+      "source": "typo",
+      "reason": "Source typo (same in ePub and PDF): B is the correct response, and this paragraph refutes option A ('offers the ability to adjust assumptions'); the next paragraph refutes C."
+    }
+  ],
+  "accepted_findings": [
+    {
+      "ref": "V05-LM08-CS-001",
+      "check": "R:",
+      "reason": "PDF page 327 drops five rows of the Exhibit 33 balance sheet (Accounts receivable, Inventory, Other current assets, Total current assets, Gross PP&E) and splits the Exhibit 34 'Cash' row across a page break. The ePub table is complete and arithmetically consistent (75+12+5+3=95 current assets; 95-12+30-12+10=123 total assets): the ePub version is kept. Reviewed visually on 2026-11-30."
+    }
+  ]
+}

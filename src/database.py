@@ -92,7 +92,13 @@ def init_sqlite():
             explanation_en TEXT,
             explanation_fr TEXT,
             source TEXT DEFAULT 'WIB Internal',
-            universe TEXT NOT NULL DEFAULT 'classic'
+            universe TEXT NOT NULL DEFAULT 'classic',
+            source_ref TEXT,
+            module_no INTEGER,
+            module TEXT,
+            item_type TEXT,
+            source_page INTEGER,
+            meta TEXT
         );
 
         CREATE TABLE IF NOT EXISTS flashcards (
@@ -190,6 +196,12 @@ def _migrate_sqlite_universes(conn: sqlite3.Connection) -> None:
         cols = [r[1] for r in cur.execute(f"PRAGMA table_info({table})").fetchall()]
         if "universe" not in cols:
             cur.execute(f"ALTER TABLE {table} ADD COLUMN universe TEXT NOT NULL DEFAULT 'classic'")
+    # traceability of curriculum questions (phase 2)
+    qcols = [r[1] for r in cur.execute("PRAGMA table_info(questions)").fetchall()]
+    for col, typ in (("source_ref", "TEXT"), ("module_no", "INTEGER"), ("module", "TEXT"),
+                     ("item_type", "TEXT"), ("source_page", "INTEGER"), ("meta", "TEXT")):
+        if col not in qcols:
+            cur.execute(f"ALTER TABLE questions ADD COLUMN {col} {typ}")
     # user_progress: UNIQUE(user_id, topic) -> UNIQUE(user_id, universe, topic)
     ddl = cur.execute(
         "SELECT sql FROM sqlite_master WHERE type='table' AND name='user_progress'"

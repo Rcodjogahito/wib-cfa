@@ -22,7 +22,7 @@ try:
     from src.database import get_db
     from src.nav import render_sidebar, render_universe_selector
     from src.progress import compute_mastery_map, readiness_score, weak_topics
-    from src.styles import inject_styles, metric_card, render_hero, render_page_header, render_ticker, render_question, render_explanation, fix_ligature_artifacts
+    from src.styles import inject_styles, metric_card, render_hero, render_page_header, render_ticker, render_question, render_explanation, option_label
     from src.universe import activate_universe, apply_pending_choice, available_universes, config as universe_config, topics, weight_label
 except Exception as _e:
     st.error(f"**Erreur d'import — {type(_e).__name__}:** `{_e}`")
@@ -164,7 +164,7 @@ def _run_diagnostic():
                 prefix = "✓  "
             else:
                 prefix = ""
-            opt_text = fix_ligature_artifacts(q[opt_key])
+            opt_text = option_label(q[opt_key])
             st.button(f"{prefix}{letter}.  {opt_text}", key=f"d_{letter}_{idx}",
                       width="stretch", disabled=True)
         if prev["correct"]:
@@ -201,7 +201,7 @@ def _run_diagnostic():
             )
         for letter, opt_key in [("A", "option_a"), ("B", "option_b"), ("C", "option_c")]:
             prefix = "✓  " if pending_letter == letter else ""
-            opt_text = fix_ligature_artifacts(q[opt_key])
+            opt_text = option_label(q[opt_key])
             if st.button(f"{prefix}{letter}.  {opt_text}", key=f"d_{letter}_{idx}", width="stretch"):
                 diag_pending[idx] = letter
                 st.rerun()

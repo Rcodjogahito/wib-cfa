@@ -13,7 +13,7 @@ from src.auth import get_current_user, require_auth
 from src.database import get_db
 from src.nav import render_sidebar
 from src.universe import require_universe, topics
-from src.styles import inject_styles, render_page_header, render_question, render_explanation, question_first_line, fix_ligature_artifacts
+from src.styles import inject_styles, render_page_header, render_question, render_explanation, question_first_line, option_label
 
 st.set_page_config(page_title="Quiz — WIB CFA", page_icon="🎯", layout="wide", initial_sidebar_state="collapsed")
 inject_styles()
@@ -374,7 +374,7 @@ if not answered:
         )
     for letter, option in [("A", q["option_a"]), ("B", q["option_b"]), ("C", q["option_c"])]:
         prefix = "✓  " if pending_letter == letter else ""
-        if st.button(f"{prefix}{letter}.  {fix_ligature_artifacts(option)}", key=f"q_{idx}_{letter}", width="stretch"):
+        if st.button(f"{prefix}{letter}.  {option_label(option)}", key=f"q_{idx}_{letter}", width="stretch"):
             pending[idx] = letter
             st.rerun()
     if pending_letter:
@@ -412,7 +412,7 @@ else:
             prefix = "✓  "
         else:
             prefix = ""
-        st.button(f"{prefix}{letter}.  {fix_ligature_artifacts(option)}", key=f"q_{idx}_{letter}",
+        st.button(f"{prefix}{letter}.  {option_label(option)}", key=f"q_{idx}_{letter}",
                   width="stretch", disabled=True)
 
 # ── Feedback ──────────────────────────────────────────────────────────────────

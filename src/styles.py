@@ -65,8 +65,88 @@ def fix_ligature_artifacts(text: str) -> str:
 
 # ── Question rendering helpers ────────────────────────────────────────────────
 
+# ── Rich text (CFA 2027 curriculum content) ──────────────────────────────────
+# Content imported from the 2027 ePubs carries sentinel markers that no classic
+# question contains (verified on the 7,249 classic rows): rich rendering only
+# ever applies to that content, classic rendering is unchanged.
+#   ⟦tex⟧ inline formula   ⟪tex⟫ display formula   {{IMG:path|alt}} figure
+#   ⟬V⟭ ... ⟬/V⟭ shared case information (vignette) placed before the stem
+RICH_MARKERS = ("⟦", "⟪", "⟬", "{{IMG:")
+_MATH_RE = re.compile(r"⟦(.*?)⟧|⟪(.*?)⟫", re.S)
+_IMG_RE = re.compile(r"\{\{IMG:([^|}]+)\|?([^}]*)\}\}")
+_VIGNETTE_RE = re.compile(r"^⟬V⟭\n(.*?)\n⟬/V⟭\n*", re.S)
+IMAGE_BUCKET = "curriculum2027"
+
+
+def is_rich(text: str) -> bool:
+    return bool(text) and any(m in text for m in RICH_MARKERS)
+
+
+def _image_base_url() -> str:
+    import os
+    try:
+        url = st.secrets.get("supabase", {}).get("SUPABASE_URL")
+    except Exception:
+        url = None
+    url = url or os.environ.get("SUPABASE_URL", "")
+    return f"{url.rstrip('/')}/storage/v1/object/public/{IMAGE_BUCKET}/"
+
+
+def rich_md(text: str, inline: bool = False) -> str:
+    """Rich content -> Streamlit Markdown (KaTeX math, images).
+
+    `$` outside formulas is escaped (currency); formulas become $...$ / $$...$$.
+    inline=True (button labels) renders display formulas inline."""
+    base = _image_base_url() if "{{IMG:" in text else ""
+    out, last = [], 0
+    for m in _MATH_RE.finditer(text):
+        out.append(_rich_plain(text[last:m.start()], base))
+        if m.group(1) is not None:
+            out.append("$" + m.group(1).strip() + "$")
+        elif inline:
+            out.append("$" + m.group(2).strip() + "$")
+        else:
+            out.append("\n\n$$\n" + m.group(2).strip() + "\n$$\n\n")
+        last = m.end()
+    out.append(_rich_plain(text[last:], base))
+    # two adjacent inline formulas would read as "$a$$b$": "$$" opens display math.
+    # A zero-width space keeps them apart without any visible change.
+    return re.sub(r"(?<=[^\\$])\$\$(?=[^\n$])", "$​$", "".join(out))
+
+
+def _rich_plain(s: str, base: str) -> str:
+    """Non-formula text: escape $ (currency), turn image placeholders into Markdown."""
+    s = s.replace("$", r"\$")
+
+    def img(m):
+        alt = (m.group(2) or "Exhibit").replace("[", "(").replace("]", ")")
+        return f"![{alt}]({base}{m.group(1).strip()})"
+    return _IMG_RE.sub(img, s)
+
+
+def split_vignette(text: str):
+    """Return (vignette or '', stem) for rich question text."""
+    m = _VIGNETTE_RE.match(text or "")
+    if not m:
+        return "", text or ""
+    return m.group(1), text[m.end():]
+
+
+def option_label(text: str) -> str:
+    """Label for an answer button (classic: ligature fix; rich: inline KaTeX)."""
+    return rich_md(text, inline=True) if is_rich(text) else fix_ligature_artifacts(text)
+
+
 def render_question(question_text: str) -> None:
     """Render question with full Markdown support (enables table rendering)."""
+    if is_rich(question_text):
+        vignette, stem = split_vignette(question_text)
+        if vignette:
+            with st.container(border=True):
+                st.caption("Case information (shared by several questions)")
+                st.markdown(rich_md(vignette))
+        st.markdown(rich_md(stem))
+        return
     question_text = fix_ligature_artifacts(question_text)
     safe = question_text.replace('$', r'\$')
     if '\n' in safe:
@@ -98,7 +178,8 @@ def render_explanation(parts: list) -> None:
     support (tables, etc.), mirroring render_question's $ escaping."""
     if not parts:
         return
-    processed = [_prep_explanation_text(p) for p in parts if p]
+    # rich content already carries explicit Markdown breaks (tables, lists, $$ blocks)
+    processed = [rich_md(p) if is_rich(p) else _prep_explanation_text(p) for p in parts if p]
     joined = "\n\n".join(processed)
     st.markdown('<div class="explanation-label">Explanation</div>', unsafe_allow_html=True)
     # A blank line must immediately follow the opening <div> so CommonMark's
@@ -110,6 +191,13 @@ def render_explanation(parts: list) -> None:
 
 def question_first_line(question_text: str, max_chars: int = 120) -> str:
     """Return only the first prose line of a question for compact displays."""
+    if is_rich(question_text):
+        _, stem = split_vignette(question_text)
+        first = next((ln.strip() for ln in stem.split("\n") if ln.strip()), "")
+        first = _MATH_RE.sub("…", first)
+        first = _IMG_RE.sub("[figure]", first)
+        first = re.sub(r"\\([*_`\[\]\\|])", r"\1", first).replace("**", "")
+        return (first[:max_chars] + "…") if len(first) > max_chars else first
     first = fix_ligature_artifacts(question_text).split('\n')[0].strip()
     return (first[:max_chars] + "…") if len(first) > max_chars else first
 
