@@ -15,7 +15,7 @@ if hasattr(sys.stdout, "reconfigure"):
 sys.path.insert(0, str(Path(__file__).parent.parent))
 
 SECRETS_PATH = Path(__file__).parent.parent / ".streamlit" / "secrets.toml"
-MIN_EXPL_LEN = 50
+MIN_EXPL_LEN = 15  # shortest legitimate Kaplan solutions are ~20 chars (e.g. '$5.00/0.08 = $62.50.')
 
 MISSING_RE = re.compile(
     r"the following\s+[\w\s]{1,40}\s*:\s*"
@@ -64,7 +64,9 @@ def main():
             total += 1
             qen = q.get("question_en", "") or ""
             expl = (q.get("explanation_en") or "").strip()
-            has_table_ref = bool(MISSING_RE.search(qen)) and "|" not in qen
+            _m = MISSING_RE.search(qen)
+            # data written as prose right after the colon (digits follow) is not a missing table
+            has_table_ref = bool(_m) and "|" not in qen and not re.search(r"\d", qen[_m.end():_m.end() + 200])
             has_no_expl = len(expl) < MIN_EXPL_LEN
             if has_table_ref and has_no_expl:
                 both.append(q)

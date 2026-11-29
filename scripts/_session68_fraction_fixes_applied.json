@@ -1,0 +1,314 @@
+[
+ {
+  "id": "28f26dab-9446-4a95-b36c-843680f2ac64",
+  "before": {
+   "explanation_en": "To obtain the result: Part 1: Calculate Margin Return: Margin Return % = [((Ending Value - Loan Payoff) / Beginning Equity Position) – 1] * 100 = = [(([$24 × 1,000] – [$18 × 1,000 × 0.60]) / ($18 × 0.40 × 1,000)) – 1] × 100 = = 83.33% Alternative (Check): Calculate the all cash return and multiply by the margin leverage factor. = [(24,000 – 18,000)/18,000] × [1 / 0.40] = 33.33% × 2.5 = 83.33% Part 2: Calculate Margin Call Price: Since the investor is long (purchased the stock), the formula for the margin call price is: Margin Call = (original price) × (1 – initial margin) / (1 – maintenance margin) = $18 × (1 – 0.40) / (1 – 0.30) = $15.43"
+  },
+  "after": {
+   "explanation_en": "Part 1: Calculate the margin return.\n\nMargin return % = [((Ending value − Loan payoff) / Beginning equity position) − 1] × 100 = [(([$24 × 1,000] − [$18 × 1,000 × 0.60]) / ($18 × 0.40 × 1,000)) − 1] × 100 = 83.33%\n\nAlternative (check): calculate the all-cash return and multiply by the margin leverage factor: [(24,000 − 18,000) / 18,000] × [1 / 0.40] = 33.33% × 2.5 = 83.33%.\n\nPart 2: Calculate the margin call price. Since the investor is long (purchased the stock), the formula for the margin call price is: Margin call price = (original price) × (1 − initial margin) / (1 − maintenance margin) = $18 × (1 − 0.40) / (1 − 0.30) = $15.43."
+  }
+ },
+ {
+  "id": "b1133d6a-3db6-4d5e-8681-3934a46b1a1b",
+  "before": {
+   "explanation_en": "First solve for D : D = (D )(1 + g)n = $1(1.05)4 = $1.216 5 5 1 D $1.216 5 P = = = $12.16 4 (k−g) (0.15−0.05) or 1 P = = 10 0 0.15−0.05 P = 10(1.05)4 = $12.16 4"
+  },
+  "after": {
+   "explanation_en": "First solve for D5: D5 = D1 × (1 + g)^4 = $1 × (1.05)^4 = $1.216. Then P4 = D5 / (k − g) = $1.216 / (0.15 − 0.05) = $12.16.\n\nOr: P0 = D1 / (k − g) = 1 / (0.15 − 0.05) = 10, and P4 = P0 × (1.05)^4 = 10 × (1.05)^4 = $12.16."
+  }
+ },
+ {
+  "id": "e554a684-6bae-41e9-a5bf-1d7b9d5d169a",
+  "before": {
+   "explanation_en": "D 2.25(1.2)2 3 P = = = 32.40 2 k – g 0.15 – 0.05 $2.25 2.70 32.40 P = + + = $28.50 0 1.15 2 2 (1.15) (1.15)"
+  },
+  "after": {
+   "explanation_en": "D1 = $2.25, D2 = 2.25(1.2) = $2.70 and D3 = 2.25(1.2)^2 = $3.24.\n\nP2 = D3 / (k − g) = 3.24 / (0.15 − 0.05) = 32.40\n\nP0 = $2.25 / 1.15 + 2.70 / (1.15)^2 + 32.40 / (1.15)^2 = $28.50"
+  }
+ },
+ {
+  "id": "31ac782a-13f8-4428-898b-14122cb966b1",
+  "before": {
+   "explanation_en": "Harmonic mean = −1 = 0.0864 = 8.64% 4 + + + 1 1.04 1 1.03 1 1.02 1 1.30 Geometric mean = [(1.04) (1.03) (1.02) (1.30)] −1 = 0.0917 = 9.17% 1 4 Arithmetic mean = = 9.75% 4%+3%+2%+30% 4 Standard deviation = [∑i (xi – X)2 / (n – 1)]1/2 = (744.10 / 9) 1/2 = = 9.1%.",
+   "question_en": "Annual Returns on ABC Mutual Fund Yr 1 Yr 2 Yr 3 Yr 4 Yr 5 Yr 6 Yr 7 Yr 8 Yr 9 Yr 10 11.0% 12.5% 8.0% 9.0% 13.0% 7.0% 15.0% 2.0% -16.5% 11.0% Assuming a mean of 7.2%, what is the sample standard deviation of the returns for ABC Mutual Fund for the period from Year 1 to Year 10?"
+  },
+  "after": {
+   "explanation_en": "Sample standard deviation = [Σ(xi − X̄)^2 / (n − 1)]^(1/2) = (744.10 / 9)^(1/2) = 9.1%.",
+   "question_en": "Annual returns on ABC Mutual Fund:\n\n| Yr 1 | Yr 2 | Yr 3 | Yr 4 | Yr 5 | Yr 6 | Yr 7 | Yr 8 | Yr 9 | Yr 10 |\n|---|---|---|---|---|---|---|---|---|---|\n| 11.0% | 12.5% | 8.0% | 9.0% | 13.0% | 7.0% | 15.0% | 2.0% | −16.5% | 11.0% |\n\nAssuming a mean of 7.2%, what is the sample standard deviation of the returns for ABC Mutual Fund for the period from Year 1 to Year 10?"
+  }
+ },
+ {
+  "id": "bac7eca6-f3bd-46a0-8422-3725c9bf1c42",
+  "before": {
+   "explanation_en": "1,000,000(12) = 12,000,000 100,000(12) = 1,200,000 400,000(3) = 1,200,000 14,400,000 Total = = 1,200,000 12"
+  },
+  "after": {
+   "explanation_en": "Original shares: 1,000,000 × 12 = 12,000,000. Stock dividend: 100,000 × 12 = 1,200,000. New shares: 400,000 × 3 = 1,200,000. Total = 14,400,000 / 12 = 1,200,000 shares."
+  }
+ },
+ {
+  "id": "c835e9bf-434b-471d-bd99-b9d34a1c8ecc",
+  "before": {
+   "explanation_en": "($1,500,000−$500,000) Basic EPS = = $1.00 1,000,000 ($1,500,000−$500,000)+$1,000,000(1−0.4) $1,600,000 Diluted EPS = = = $0.80 1,000,000+1,000,000 2,000,000"
+  },
+  "after": {
+   "explanation_en": "Basic EPS = ($1,500,000 − $500,000) / 1,000,000 = $1.00\n\nDiluted EPS = [($1,500,000 − $500,000) + $1,000,000 × (1 − 0.4)] / (1,000,000 + 1,000,000) = $1,600,000 / 2,000,000 = $0.80"
+  }
+ },
+ {
+  "id": "65e25ad8-2f2c-4f8f-9cd8-d342062639b0",
+  "before": {
+   "explanation_en": "2004 Basic EPS: 2,400,000−14,000 Basic EPS = = $1.19 2,000,000 2004 Diluted EPS: (2,400,000−14,000)+(49,500)(1−0.40) Diluted EPS = = $1.18 (2,000,000)+(45,000)"
+  },
+  "after": {
+   "explanation_en": "2004 basic EPS = (2,400,000 − 14,000) / 2,000,000 = $1.19\n\n2004 diluted EPS = [(2,400,000 − 14,000) + 49,500 × (1 − 0.40)] / (2,000,000 + 45,000) = $1.18"
+  }
+ },
+ {
+  "id": "3409f157-1e51-4454-94d3-3247024f71f7",
+  "before": {
+   "explanation_en": "original shares of common stock = 1,000,000(12) = 12,000,000 stock dividend = 100,000(12) = 1,200,000 new shares of common stock = 400,000(3) = 1,200,000 14,400,000 total shares of common stock = = 1,200,000 12 Stock dividends are assumed to have been outstanding since the beginning of the year."
+  },
+  "after": {
+   "explanation_en": "Original shares of common stock = 1,000,000 × 12 = 12,000,000. Stock dividend = 100,000 × 12 = 1,200,000. New shares of common stock = 400,000 × 3 = 1,200,000. Total = 14,400,000, so shares of common stock = 14,400,000 / 12 = 1,200,000. Stock dividends are assumed to have been outstanding since the beginning of the year."
+  }
+ },
+ {
+  "id": "bc6e4d10-460f-4af2-9b03-c6cb624f1f4b",
+  "before": {
+   "explanation_en": "4+10 Price-weighted index = = 7. A price-weighted index is not affected by a 2 split. The divisor is adjusted to account for the price change. $4(50)+$5(20) Value-weighted index = 100× = 150 $2(50)+$10(10)"
+  },
+  "after": {
+   "explanation_en": "Price-weighted index = (4 + 10) / 2 = 7. A price-weighted index is not affected by a split: the divisor is adjusted to account for the price change.\n\nValue-weighted index = 100 × [$4(50) + $5(20)] / [$2(50) + $10(10)] = 150"
+  }
+ },
+ {
+  "id": "ff34d681-345a-416c-b953-6de9ea5a7f35",
+  "before": {
+   "explanation_en": "cash conversion cycle (CCC) = days of sales outstanding + days of inventory on hand − number of days of payables 365 365 number of days of payables = = = 33.18 days; payables turnover 11 365 = 36.5 days 10 Since the payables payment period increases by 3.32 days and receivables days increases by 5, CCC increases by 1.68 days."
+  },
+  "after": {
+   "explanation_en": "Cash conversion cycle (CCC) = days of sales outstanding + days of inventory on hand − number of days of payables. Number of days of payables = 365 / payables turnover = 365 / 11 = 33.18 days, and 365 / 10 = 36.5 days. Since the payables payment period increases by 3.32 days and receivables days increase by 5, CCC increases by 1.68 days."
+  }
+ },
+ {
+  "id": "87cb7b86-0da6-4898-ba45-6c0a9812350d",
+  "before": {
+   "explanation_en": "0.16(1,500) net income ROE = = = 0.20, or 20% equity (1−0.40)(2,000) If the debt ratio (TD/TA) is equal to 40% and the firm has no preferred stock, the percentage of equity is 1 − 0.40, or 60%."
+  },
+  "after": {
+   "explanation_en": "ROE = net income / equity = 0.16(1,500) / [(1 − 0.40)(2,000)] = 240 / 1,200 = 0.20, or 20%. If the debt ratio (TD/TA) is equal to 40% and the firm has no preferred stock, the percentage of equity is 1 − 0.40, or 60%."
+  }
+ },
+ {
+  "id": "8984affb-50c6-4ac5-832f-094888270eaa",
+  "before": {
+   "explanation_en": "Approximate modified duration is computed as follows: 105.50−100 Duration = = 5.37 2×102.50×0.005"
+  },
+  "after": {
+   "explanation_en": "Approximate modified duration is computed as follows: Duration = (105.50 − 100) / (2 × 102.50 × 0.005) = 5.37."
+  }
+ },
+ {
+  "id": "c6176798-17a1-40f6-9002-bc9d274ed7a0",
+  "before": {
+   "explanation_en": "At a 10% level of significance, the critical z-values for a two-tailed test are + or –1.645, so the decision rule is to reject the null if the test statistic < –1.645 or > +1.645. With a sample size of 252 and a standard deviation of 0.12%, the standard error is equal to: s 0.12% S = = = 0.0075593% x¯ √n √252 The test statistic is equal to: 0.0007 = 9.26 0.000075593 Because the test statistic of 9.26 > 1.645, Rigley will reject the null that the daily equity return is equal to zero."
+  },
+  "after": {
+   "explanation_en": "At a 10% level of significance, the critical z-values for a two-tailed test are + or −1.645, so the decision rule is to reject the null if the test statistic < −1.645 or > +1.645. With a sample size of 252 and a standard deviation of 0.12%, the standard error is equal to: s / √n = 0.12% / √252 = 0.0075593%. The test statistic is equal to: 0.0007 / 0.000075593 = 9.26. Because the test statistic of 9.26 > 1.645, Rigley will reject the null that the daily equity return is equal to zero."
+  }
+ },
+ {
+  "id": "d19bf544-7036-446d-8a94-0de34d7a0972",
+  "before": {
+   "explanation_en": "The formula to calculate the harmonic mean is equal to: 4 ¯X¯¯¯¯¯ = = 11.2113 H 1 + 1 + 1 +1 12 14 11 9 Note that the arithmetic mean stock price is $11.50, and because the harmonic mean will always be less than the arithmetic mean for any dataset with unequal values, $11.75 would never be possible."
+  },
+  "after": {
+   "explanation_en": "The formula to calculate the harmonic mean is equal to: X̄H = 4 / (1/12 + 1/14 + 1/11 + 1/9) = 11.2113. Note that the arithmetic mean stock price is $11.50, and because the harmonic mean will always be less than the arithmetic mean for any dataset with unequal values, $11.75 would never be possible."
+  }
+ },
+ {
+  "id": "902ec690-1e44-42d2-8d92-bae26554b0e5",
+  "before": {
+   "explanation_en": "The arithmetic mean is equal to the average of the four data points, calculated by summing all four returns and dividing by the number of returns: (R1 +R2 +R3 +R4 ) (0.0526 − 0.0210 + 0.0386 + 0.0818) = = 0.0380, or 3.80% 4 4"
+  },
+  "after": {
+   "explanation_en": "The arithmetic mean is equal to the average of the four data points, calculated by summing all four returns and dividing by the number of returns: (R1 + R2 + R3 + R4) / 4 = (0.0526 − 0.0210 + 0.0386 + 0.0818) / 4 = 0.0380, or 3.80%."
+  }
+ },
+ {
+  "id": "290941e1-e558-4599-afde-22f7f7e8c161",
+  "before": {
+   "explanation_en": "4 Harmonic mean = −1 = 0.0864 = 8.64% 1 + 1 + 1 + 1 1.04 1.03 1.02 1.30 1 Geometric mean = [(1.04)(1.03)(1.02)(1.30)]4 −1 = 0.0917 = 9.17% 4%+3%+2%+30% Arithmetic mean = = 9.75% 4",
+   "question_en": "An analyst compiles the returns on Fund Q over the last four years: Year Return 1 4% 2 3% 3 2% 4 30% Which of the following will result in the lowest measure of the mean return?"
+  },
+  "after": {
+   "explanation_en": "Harmonic mean = 4 / (1/1.04 + 1/1.03 + 1/1.02 + 1/1.30) − 1 = 0.0864 = 8.64%\n\nGeometric mean = [(1.04)(1.03)(1.02)(1.30)]^(1/4) − 1 = 0.0917 = 9.17%\n\nArithmetic mean = (4% + 3% + 2% + 30%) / 4 = 9.75%",
+   "question_en": "An analyst compiles the returns on Fund Q over the last four years:\n\n| Year | Return |\n|---|---|\n| 1 | 4% |\n| 2 | 3% |\n| 3 | 2% |\n| 4 | 30% |\n\nWhich of the following will result in the lowest measure of the mean return?"
+  }
+ },
+ {
+  "id": "c1f13cbc-b6c5-4819-b598-461bd6fb1ca7",
+  "before": {
+   "explanation_en": "12−5 Portfolio X: SFRatio = = 0.50 14 17−5 Portfolio Y: SFRatio = = 0.60 20 22−5 Portfolio Z: SFRatio = = 0.68 25 According to the safety-first criterion, Portfolio Z, with the largest ratio (0.68), is the best alternative."
+  },
+  "after": {
+   "explanation_en": "Portfolio X: SFRatio = (12 − 5) / 14 = 0.50\n\nPortfolio Y: SFRatio = (17 − 5) / 20 = 0.60\n\nPortfolio Z: SFRatio = (22 − 5) / 25 = 0.68\n\nAccording to the safety-first criterion, Portfolio Z, with the largest ratio (0.68), is the best alternative."
+  }
+ },
+ {
+  "id": "3f24fb8e-542a-4ace-b335-2637aadddae4",
+  "before": {
+   "explanation_en": "The appropriate measure for the average cost per share is the harmonic mean, calculated as follows: 4 ¯¯¯ X = =$22.78 H 1 + 1 + 1 + 1 20 22 24 26"
+  },
+  "after": {
+   "explanation_en": "The appropriate measure for the average cost per share is the harmonic mean, calculated as follows: X̄H = 4 / (1/20 + 1/22 + 1/24 + 1/26) = $22.78."
+  }
+ },
+ {
+  "id": "7a751f2b-aa6f-41e9-b24d-58fe8e263780",
+  "before": {
+   "explanation_en": "¯¯¯ XH= =$22.78 4 + + + 1 20 1 22 1 24 1 26 Solving for correlation: ρA,B = 0.0016/(0.198)(0.154) = 0.0525. With a positive correlation close to zero, the two stocks' returns exhibit a weak linear relationship."
+  },
+  "after": {
+   "explanation_en": "Solving for correlation: ρA,B = 0.0016 / [(0.198)(0.154)] = 0.0525. With a positive correlation close to zero, the two stocks' returns exhibit a weak linear relationship."
+  }
+ },
+ {
+  "id": "8e06a9f6-d72b-432e-9f21-752a04b8164a",
+  "before": {
+   "explanation_en": "Basic EPS = = $4.80 per share $500 million−$20 million 100 million = $1.33, convertible preferred is dilutive $20 million 15 million Shares created from warrant = [ ] × 10 million shares = 5 million shares $50−$25 $50 Diluted EPS = = $4.17 per share $500 million 100 million+15 million+5 million The best-fitting linear relationship between the dependent and independent variables is defined as that which minimizes the sum of squared errors, where the errors are the differences between the predicted and actual values of the dependent variable. '"
+  },
+  "after": {
+   "explanation_en": "The best-fitting linear relationship between the dependent and independent variables is defined as that which minimizes the sum of squared errors, where the errors are the differences between the predicted and actual values of the dependent variable."
+  }
+ },
+ {
+  "id": "4c54826c-82ad-414c-8735-1057d358084e",
+  "before": {
+   "explanation_en": "$500 million−$20 million Basic EPS = = $4.80 per share 100 million Preferred dividend = 5 million × $4 = $20 million Shares created from conversion = 5 million shares × 3 shares = 15 million shares $20 million = $1.33, convertible preferred is dilutive 15 million $50−$25 Shares created from warrant = [ ]×10 million shares = 5 million shares $50 Exercise price < average price, warrants are dilutive. $500 million Diluted EPS = = $4.17 per share 100 million+15 million+5 million"
+  },
+  "after": {
+   "explanation_en": "Basic EPS = ($500 million − $20 million) / 100 million = $4.80 per share\n\nPreferred dividend = 5 million × $4 = $20 million. Shares created from conversion = 5 million shares × 3 shares = 15 million shares. $20 million / 15 million = $1.33 < $4.80, so the convertible preferred is dilutive.\n\nShares created from warrants = [($50 − $25) / $50] × 10 million shares = 5 million shares. Exercise price < average price, so the warrants are dilutive.\n\nDiluted EPS = $500 million / (100 million + 15 million + 5 million) = $4.17 per share"
+  }
+ },
+ {
+  "id": "9deef567-e01e-41f3-94fe-d89b7fb2f471",
+  "before": {
+   "explanation_en": "D1 = 1.50 D2 = 3.00 D3 = 4.50 g = 0.06 required return = RFR + β(R − RFR) m required return = 0.02 + 1.3(0.08 − 0.02) = 0.098 4.50×1.06 4.77 P = = = 125.53 3 0.098−0.06 0.038 1.50 3.00 4.50+125.53 V = + + = 102.08 1.098 2 3 (1.098) (1.098)"
+  },
+  "after": {
+   "explanation_en": "D1 = 1.50, D2 = 3.00, D3 = 4.50, g = 0.06\n\nRequired return = RFR + β(Rm − RFR) = 0.02 + 1.3(0.08 − 0.02) = 0.098\n\nP3 = (4.50 × 1.06) / (0.098 − 0.06) = 4.77 / 0.038 = 125.53\n\nV0 = 1.50 / 1.098 + 3.00 / (1.098)^2 + (4.50 + 125.53) / (1.098)^3 = 102.08"
+  }
+ },
+ {
+  "id": "48856857-3264-4322-8cc0-c95bb477b258",
+  "before": {
+   "explanation_en": "17−5 SFRatio = = 0.8 1 15 12−5 SFRatio = = 0.7 2 10 8−5 SFRatio = = 0.5 3 6 The SFRatio is the number of standard deviations that the minimum return is below the mean (expected) return. The optimal portfolio is the one with the greatest SFRatio as it has the lowest probability of a return below the minimum. Based on the SFRatio, the investor would prefer Portfolio 1."
+  },
+  "after": {
+   "explanation_en": "SFRatio1 = (17 − 5) / 15 = 0.8; SFRatio2 = (12 − 5) / 10 = 0.7; SFRatio3 = (8 − 5) / 6 = 0.5. The SFRatio is the number of standard deviations that the minimum return is below the mean (expected) return. The optimal portfolio is the one with the greatest SFRatio as it has the lowest probability of a return below the minimum. Based on the SFRatio, the investor would prefer Portfolio 1."
+  }
+ },
+ {
+  "id": "f9a539f0-68bd-420d-a30f-b21cb57abccf",
+  "before": {
+   "explanation_en": "Step 1: Determine the discount rate. 7.50% – 0.75% = 6.75%. Step 2: dividend $6.00 Value the preferred. V = = = $88.89. P k 0.0675 p"
+  },
+  "after": {
+   "explanation_en": "Step 1: Determine the discount rate: 7.50% − 0.75% = 6.75%. Step 2: Value the preferred: VP = dividend / kP = $6.00 / 0.0675 = $88.89."
+  }
+ },
+ {
+  "id": "394c1f51-5463-48c0-9cf0-f414089c3ae7",
+  "before": {
+   "explanation_en": "k = RFR + β(R − RFR) = 0.08 + 1.2(0.13 − 0.08) = 0.08 + 0.06 = 0.14 M P +D 25+1.10 1 1 P = = = $22.89 0 1+k 1.14"
+  },
+  "after": {
+   "explanation_en": "k = RFR + β(RM − RFR) = 0.08 + 1.2(0.13 − 0.08) = 0.08 + 0.06 = 0.14\n\nP0 = (P1 + D1) / (1 + k) = (25 + 1.10) / 1.14 = $22.89"
+  }
+ },
+ {
+  "id": "f6009d6f-f5ed-41c1-8e11-ccae2b17f887",
+  "before": {
+   "explanation_en": "D = 0.5 × (1.15) = 0.575 1 D = 0.575 × (1.15) = 0.661 2 D = 0.661 × (1.15) = 0.760 3 0.76×1.08 0.821 P = = = 41.05 3 0.1−0.08 0.02 0.575 0.661 0.760+41.05 V = + + = 32.48 1.10 2 3 (1.10) (1.10) $32.48 < $35.00, so George should not buy the stock."
+  },
+  "after": {
+   "explanation_en": "D1 = 0.5 × (1.15) = 0.575; D2 = 0.575 × (1.15) = 0.661; D3 = 0.661 × (1.15) = 0.760\n\nP3 = (0.76 × 1.08) / (0.10 − 0.08) = 0.821 / 0.02 = 41.05\n\nV0 = 0.575 / 1.10 + 0.661 / (1.10)^2 + (0.760 + 41.05) / (1.10)^3 = 32.48\n\n$32.48 < $35.00, so George should not buy the stock."
+  }
+ },
+ {
+  "id": "d6a4b2ef-7415-4855-8550-40ae526060fb",
+  "before": {
+   "explanation_en": "The preferred shares are convertible into 100,000 × 20 = 2 million common shares. They are dilutive since: $1,000,000 Basic EPS = = $1.00 1,000,000 $1,500,000 Diluted EPS = = $0.50 which is less. 3,000,000"
+  },
+  "after": {
+   "explanation_en": "The preferred shares are convertible into 100,000 × 20 = 2 million common shares. Basic EPS = ($1,500,000 − $500,000) / 1,000,000 = $1.00. The preferred shares are dilutive since their per-share effect ($500,000 / 2,000,000 = $0.25) is less than basic EPS. Diluted EPS = $1,500,000 / 3,000,000 = $0.50, which is less than basic EPS."
+  }
+ },
+ {
+  "id": "0dc3d090-c36d-466d-8a80-14a93cd4420b",
+  "before": {
+   "explanation_en": "If equity equals 45% of assets and current liabilities equal 20% of assets, long-term debt must be 100 − 45 − 20 = 35% of assets. long-term debt 0.35 long-term debt to equity ratio = = = 77.8% total equity 0.45"
+  },
+  "after": {
+   "explanation_en": "If equity equals 45% of assets and current liabilities equal 20% of assets, long-term debt must be 100 − 45 − 20 = 35% of assets. Long-term debt-to-equity ratio = long-term debt / total equity = 0.35 / 0.45 = 77.8%."
+  }
+ },
+ {
+  "id": "1e22a6bd-263b-4464-9b37-aec5f7d2ff32",
+  "before": {
+   "explanation_en": "The value of preferred stock, based on the assumption that the annual dividend will be paid in perpetuity, is equal to: The correct answer is 45.71, which is closest to $46 per share. D 3.20 P = = 45.71 k 0.07 P"
+  },
+  "after": {
+   "explanation_en": "The value of preferred stock, based on the assumption that the annual dividend will be paid in perpetuity, is equal to: VP = D / kP = 3.20 / 0.07 = 45.71, which is closest to $46 per share."
+  }
+ },
+ {
+  "id": "b2ed1b54-f09c-469e-9dc5-7aa536644153",
+  "before": {
+   "explanation_en": "With returns of +10% for Acme, +20% for Baker, and −15% for Charlie, the equal weighted return (which puts relatively less weight on Charlie than price-weighted or market value weighted) has the best return. 34.1+33.6+35.7 Price-weighted index return = −1 = 2.38% 31+28+42 (2×34.1)+(3×33.6)+(5×35.7) Market value-weighted return = −1 = −2.39% (2×31)+(3×28)+(5×42) (34.1−1)+(33.6−1)+(35.7−1) 31 28 42 Equal-weighted return = = 5.0% 3",
+   "question_en": "Based on the information in the following table: Security Shares Outstanding Price 12/31/20X1 Price 3/31/20X2 Dividends Paid During the Quarter Acme Inc. 2 million $31.00 $34.10 $0.30 Baker Ltd. 3 million $28.00 $33.60 $0.70 Charlie Corp. 5 million $42.00 $35.70 $0.40 The type of index for these three securities that will have the greatest price return is a:"
+  },
+  "after": {
+   "explanation_en": "With returns of +10% for Acme, +20% for Baker, and −15% for Charlie, the equal-weighted return (which puts relatively less weight on Charlie than price-weighted or market value-weighted) has the best return.\n\nPrice-weighted index return = (34.1 + 33.6 + 35.7) / (31 + 28 + 42) − 1 = 2.38%\n\nMarket value-weighted return = [(2 × 34.1) + (3 × 33.6) + (5 × 35.7)] / [(2 × 31) + (3 × 28) + (5 × 42)] − 1 = −2.39%\n\nEqual-weighted return = [(34.1/31 − 1) + (33.6/28 − 1) + (35.7/42 − 1)] / 3 = 5.0%",
+   "question_en": "Based on the information in the following table:\n\n| Security | Shares Outstanding | Price 12/31/20X1 | Price 3/31/20X2 | Dividends Paid During the Quarter |\n|---|---|---|---|---|\n| Acme Inc. | 2 million | $31.00 | $34.10 | $0.30 |\n| Baker Ltd. | 3 million | $28.00 | $33.60 | $0.70 |\n| Charlie Corp. | 5 million | $42.00 | $35.70 | $0.40 |\n\nThe type of index for these three securities that will have the greatest price return is a:"
+  }
+ },
+ {
+  "id": "981bf727-f354-45ed-bc34-4fa66b228077",
+  "before": {
+   "explanation_en": "dividend payout = 1 − earnings retention rate = 1 − 0.6 = 0.4 R = R +β(R −R ) = 0.05+1.0(0.10−0.05) = 0.10 S f mkt f g = (retention rate)(ROE) = (0.6)(0.10) = 0.06 dividend payout 0.4 P/E = = = 10 k−g 0.10−0.06 price = (E)(P/E) = (2)(10) = $20 0.80 Alternatively, dividend will be 40% of $2 earnings or $0.80, and = $20. 0.10−0.06"
+  },
+  "after": {
+   "explanation_en": "Dividend payout = 1 − earnings retention rate = 1 − 0.6 = 0.4\n\nkS = Rf + β(Rmkt − Rf) = 0.05 + 1.0(0.10 − 0.05) = 0.10\n\ng = (retention rate)(ROE) = (0.6)(0.10) = 0.06\n\nP/E = dividend payout / (k − g) = 0.4 / (0.10 − 0.06) = 10\n\nPrice = (E)(P/E) = (2)(10) = $20\n\nAlternatively, the dividend will be 40% of $2 earnings, or $0.80, and 0.80 / (0.10 − 0.06) = $20."
+  }
+ },
+ {
+  "id": "8a0cf671-457d-417e-941a-ae29b7b805c1",
+  "before": {
+   "explanation_en": "repurchased shares = = 83 5,000 60 × 100 ≈17 60−50 60 diluted EPS = NI−preferred dividends weighted average # shares+warrant adjust diluted EPS = = $4.42 5,000−500 1,017 Standard I(B) Independence and Objectivity allows investor-paid research but requires that members and candidates limit the type of compensation they accept for writing a research report so that it is not dependent on the conclusions of the research report. Best practice is for analysts to only accept a flat fee for such company-paid research reports. Such research should also include complete disclosure of the nature of the compensation received for writing such a report so that investors will not be misled as to the relationship between the analyst and the company. Paying for one's own transportation and lodging when the analyst is not employed by the subject firm is a recommended procedure for complying with Standard I(B), but it is not a requirement."
+  },
+  "after": {
+   "explanation_en": "Standard I(B) Independence and Objectivity allows investor-paid research but requires that members and candidates limit the type of compensation they accept for writing a research report so that it is not dependent on the conclusions of the research report. Best practice is for analysts to only accept a flat fee for such company-paid research reports. Such research should also include complete disclosure of the nature of the compensation received for writing such a report so that investors will not be misled as to the relationship between the analyst and the company. Paying for one's own transportation and lodging when the analyst is not employed by the subject firm is a recommended procedure for complying with Standard I(B), but it is not a requirement."
+  }
+ },
+ {
+  "id": "a539d02b-a340-4161-ad78-d00aa9ccaa1a",
+  "before": {
+   "explanation_en": "The warrants are dilutive because their exercise price is less than the average market price. shares issued to warrant holders = 100 warrants generate cash of 100(50) = $5,000 5,000 repurchased shares = = 83 60 net new shares created = 100 − 83 = 17 60−50 Alternatively, ×100 ≈ 17 60 NI−preferred dividends diluted EPS = weighted average # shares+warrant adjust 5,000−500 diluted EPS = = $4.42 1,017"
+  },
+  "after": {
+   "explanation_en": "The warrants are dilutive because their exercise price is less than the average market price. Shares issued to warrant holders = 100; the warrants generate cash of 100($50) = $5,000. Repurchased shares = $5,000 / $60 = 83. Net new shares created = 100 − 83 = 17. Alternatively, [(60 − 50) / 60] × 100 ≈ 17.\n\nDiluted EPS = (NI − preferred dividends) / (weighted average shares + warrant adjustment) = (5,000 − 500) / 1,017 = $4.42"
+  }
+ },
+ {
+  "id": "374342a8-f0d6-409a-be09-8180cb0c4e9e",
+  "before": {
+   "explanation_en": "D = 1.5 × 1.1 = 1.65 1 D ( 1 ) 1.65 P E ⎛ ⎞ 0.351 0 1 4.70 = = ⎜ ⎟ = ( ) = 17.6 E (k−g) (0.12−0.10) 0.02 1 ⎝ ⎠"
+  },
+  "after": {
+   "explanation_en": "D1 = 1.5 × 1.1 = 1.65\n\nP0/E1 = (D1/E1) / (k − g) = (1.65 / 4.70) / (0.12 − 0.10) = 0.351 / 0.02 = 17.6"
+  }
+ }
+]

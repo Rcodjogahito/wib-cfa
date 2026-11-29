@@ -1,0 +1,388 @@
+[
+ {
+  "id": "d425b11a-161f-4f8a-8794-f80d397b30c3",
+  "before": {
+   "explanation_en": "The EAR of supplier financing = (1 + 0.04 / 0.96)365/60 – 1 = 18.0%. The cost of implicit supplier financing is much higher than the cost of explicit bank financing of 6.5%."
+  },
+  "after": {
+   "explanation_en": "The EAR of supplier financing = (1 + 0.04 / 0.96)^(365/60) − 1 = 28.2%. The cost of implicit supplier financing is much higher than the cost of explicit bank financing of 6.5%."
+  }
+ },
+ {
+  "id": "d543f847-8722-4e7c-bc8f-c873839f45be",
+  "before": {
+   "explanation_en": "This is a supernormal growth stock valuation problem. Step Find the dividends in the supernormal growth period. 1: D = 1.00(1.20) = $1.20; D = 1.20(1.20) = $1.44; D = 1.44(1.15) = 1 2 3 $1.656 Step Use the constant growth model to find the price at the end of period 2. 2: D 1.656 3 P = = = $41.40 2 k−g 0.10−0.06 Step Discount all of the cash flows back to time zero. 3: D D P 1 2 2 P = + + 0 (1+k) (1+k)2 (1+k)2 1.20 1.44 41.40 = + + 1.10 (1.10)2 (1.10)2 = $36.50"
+  },
+  "after": {
+   "explanation_en": "This is a supernormal growth stock valuation problem.\n\nStep 1: Find the dividends in the supernormal growth period. D1 = 1.00(1.20) = $1.20; D2 = 1.20(1.20) = $1.44; D3 = 1.44(1.15) = $1.656.\n\nStep 2: Use the constant growth model to find the price at the end of period 2. P2 = D3 / (k − g) = 1.656 / (0.10 − 0.06) = $41.40.\n\nStep 3: Discount all of the cash flows back to time zero. P0 = D1 / (1 + k) + D2 / (1 + k)^2 + P2 / (1 + k)^2 = 1.20 / 1.10 + 1.44 / (1.10)^2 + 41.40 / (1.10)^2 = $36.50."
+  }
+ },
+ {
+  "id": "721ab6d7-dfa9-48d7-957a-eb8fab161cdb",
+  "before": {
+   "explanation_en": "D D (1+g)3 $6.25(1.07)3 3 0 value @ t = 2 = = = = $153.13 k−g k−g 0.12−0.07"
+  },
+  "after": {
+   "explanation_en": "Value at t = 2: P2 = D3 / (k − g) = D0(1 + g)^3 / (k − g) = $6.25(1.07)^3 / (0.12 − 0.07) = $153.13."
+  }
+ },
+ {
+  "id": "adfe7d3b-a680-46c2-8bf1-76bea9113266",
+  "before": {
+   "explanation_en": "long = = = $33.33 (original price)(1−initial margin %) 1−maintenance margin % ($50)(1−0.50) 1−0.25 Free cash flow-based valuation techniques are appropriate for valuing shares of a firm that does not pay dividends. The Gordon growth model and two-stage dividend discount model are appropriate for valuing shares of dividend-paying firms."
+  },
+  "after": {
+   "explanation_en": "Free cash flow-based valuation techniques are appropriate for valuing shares of a firm that does not pay dividends. The Gordon growth model and two-stage dividend discount model are appropriate for valuing shares of dividend-paying firms."
+  }
+ },
+ {
+  "id": "354dd497-d2bb-4679-b20d-f088bac0aacd",
+  "before": {
+   "explanation_en": "For a given holding period, different frequencies of compounding affect an investment's returns. Many shorter compounding periods (ie,\ngreater frequecy) result in a greater return than a smaller number of longer compounding periods for the same investment period, all else\nbeing equal. An infinite number of infinitesimally small compounding periods during an investment holding period is known as continuous\ncompounding.\nA holding period return, R , can be converted into an equivalent continuously compounded return using the formula Continuously compounded\nt,t+1\nreturn = ln(1 + holding period return):\nConvert Investment X's two-year holding period return to a continuously compounded return. Investment Y is stated in terms of a one-year holding\nperiod return and is held for two years. Calculate the two-year holding period return of Investment Y by compounding the one-year holding period\nreturn for two years using R = (1 + R )2 − 1. Then use the formula for continuously compounded return to convert the two-year holding period\n0,2 0,1\nreturn to a continuously compounded return. All else being equal, Investment Z has the highest continuously compounded return (Choices A\nand B).",
+   "question_en": "An analyst gathers the following information on three investments with a two-year holding period: Which investment most likely has the highest continuously compounded return over the two-year period?"
+  },
+  "after": {
+   "explanation_en": "For a given holding period, different frequencies of compounding affect an investment's returns. Many shorter compounding periods (ie, greater frequency) result in a greater return than a smaller number of longer compounding periods for the same investment period, all else being equal. An infinite number of infinitesimally small compounding periods during an investment holding period is known as continuous compounding.\n\nA holding period return, R(t,t+1), can be converted into an equivalent continuously compounded return using the formula: continuously compounded return = ln(1 + holding period return).\n\n| Investment X | Investment Y | Investment Z |\n|---|---|---|\n| r(0,2) = ln(1 + 0.08) = 7.7% | R(0,2) = (1 + R(0,1))^2 − 1 = (1.039)^2 − 1 = 0.0795; r(0,2) = ln(1.0795) = 7.65% | r(0,2) = 7.9% |\n\nConvert Investment X's two-year holding period return to a continuously compounded return. Investment Y is stated in terms of a one-year holding period return and is held for two years. Calculate the two-year holding period return of Investment Y by compounding the one-year holding period return for two years using R(0,2) = (1 + R(0,1))^2 − 1. Then use the formula for continuously compounded return to convert the two-year holding period return to a continuously compounded return. All else being equal, Investment Z has the highest continuously compounded return (Choices A and B).",
+   "question_en": "An analyst gathers the following information on three investments with a two-year holding period:\n\n| Investment | Type of Return | Returns (%) |\n|---|---|---|\n| X | Holding period return over two years | 8.0 |\n| Y | Holding period return each year for two years | 3.9 |\n| Z | Continuously compounded return for two years | 7.9 |\n\nWhich investment most likely has the highest continuously compounded return over the two-year period?"
+  }
+ },
+ {
+  "id": "717dd7fa-922c-44c4-8981-9a5a573b8f62",
+  "before": {
+   "explanation_en": "The annual-pay yield is computed as follows: Annual-pay yield = [(1 + 0.056 / 2)2 – 1 = 5.68%"
+  },
+  "after": {
+   "explanation_en": "The annual-pay yield is computed as follows: Annual-pay yield = (1 + 0.056 / 2)^2 − 1 = 5.68%."
+  }
+ },
+ {
+  "id": "6aa7bfe2-f521-4f10-bf24-81ba2979fc85",
+  "before": {
+   "explanation_en": "Quarterly rate = 0.09 / 4 = 0.0225. Effective annual rate = (1 + 0.0225)4 – 1 = 0.09308, or 9.308%."
+  },
+  "after": {
+   "explanation_en": "Quarterly rate = 0.09 / 4 = 0.0225. Effective annual rate = (1 + 0.0225)^4 − 1 = 0.09308, or 9.308%."
+  }
+ },
+ {
+  "id": "fdc2f7b4-15ff-48d4-b909-a43037999740",
+  "before": {
+   "explanation_en": "The discount rate on an N-year, zero-coupon bond is the spot rate for Year N. Thus, find the spot rate in Year 3: (1 + Z3)3 = (1.0375) × (1.095) × (1.158) = 1.31556 Z3 = (1.31556)1/3 – 1 = 0.0957 = 9.573% Now, price this three-year, zero-coupon bond to yield 9.57%: N = 3; I/Y = 9.57; FV = 100; CPT PV = –76.02 (ignore sign) Hint: 100 / (1.0375 × 1.095 × 1.158) = 76.02 saves a couple of calculations."
+  },
+  "after": {
+   "explanation_en": "The discount rate on an N-year, zero-coupon bond is the spot rate for Year N. Thus, find the spot rate in Year 3: (1 + Z3)^3 = (1.0375) × (1.095) × (1.158) = 1.31556, so Z3 = (1.31556)^(1/3) − 1 = 0.0957 = 9.573%.\n\nNow, price this three-year, zero-coupon bond to yield 9.57%: N = 3; I/Y = 9.57; FV = 100; CPT PV = −76.02 (ignore sign).\n\nHint: 100 / (1.0375 × 1.095 × 1.158) = 76.02 saves a couple of calculations."
+  }
+ },
+ {
+  "id": "c2c5c90a-a6d7-4e2f-9d07-102e3771eb13",
+  "before": {
+   "explanation_en": "5 1 = [(1 + S )6 / (1 + S )5] - 1 = [(1.07)6/(1.06)5] – 1 = [1.5 / 1.338] - 1 = 0.12 y y 6 5"
+  },
+  "after": {
+   "explanation_en": "5y1y = [(1 + S6)^6 / (1 + S5)^5] − 1 = [(1.07)^6 / (1.06)^5] − 1 = [1.5007 / 1.3382] − 1 = 0.12, or 12%."
+  }
+ },
+ {
+  "id": "a413fc6a-145d-41ec-aa18-1c8418aa1b7c",
+  "before": {
+   "explanation_en": "The spot rate is computed as follows: 2 (1 + spot rate ) (1 + 0.0589) 2 0,2 spot rate = - 1 = - 1 = 5.73% 0,1 (1 + forward rate ) 1 (1 + 0.0605)1 1,2"
+  },
+  "after": {
+   "explanation_en": "The spot rate is computed as follows: 1-year spot rate = (1 + 2-year spot rate)^2 / (1 + 1y1y forward rate) − 1 = (1.0589)^2 / (1.0605) − 1 = 5.73%."
+  }
+ },
+ {
+  "id": "f22998e2-e21e-4739-935c-d2e73fe219d9",
+  "before": {
+   "explanation_en": "6m6m/2 = [(1 + S /2)2 / (1 + S /2)1] - 1 = [(1.0225)2/(1.02)1] - 1 2 1 [1.0455 / 1.02] - 1 = 0.025 6m6m = 0.025 × 2 = 0.05"
+  },
+  "after": {
+   "explanation_en": "Six-month rate six months from now (per period): [(1 + S2/2)^2 / (1 + S1/2)^1] − 1 = [(1.0225)^2 / (1.02)] − 1 = [1.0455 / 1.02] − 1 = 0.025. On a semiannual bond basis: 0.025 × 2 = 0.05, or 5%."
+  }
+ },
+ {
+  "id": "c2591926-83ab-46ea-bb89-8abd78f87fee",
+  "before": {
+   "explanation_en": "Implied 1-year forward rate in four years = 5 (1+S 5 ) 1.085 1.4693 −1 = −1 = −1 = 0.1002 or 10.02%. Alternatively, 5 × 8% (1+S ) 4 1.0754 1.3355 4 – 4 × 7.5% = 10%."
+  },
+  "after": {
+   "explanation_en": "Implied 1-year forward rate in four years = (1 + S5)^5 / (1 + S4)^4 − 1 = (1.08)^5 / (1.075)^4 − 1 = 1.4693 / 1.3355 − 1 = 0.1002, or 10.02%. Alternatively, as an approximation: 5 × 8% − 4 × 7.5% = 10%."
+  }
+ },
+ {
+  "id": "dfda11f0-2e55-4079-b3af-36c42c8479ad",
+  "before": {
+   "explanation_en": "The forward rate is computed as follows: 2 (1 + spot rate ) (1 + 0.0732) 2 0,2 Forward rate = - 1 = - 1 = 8.61% 1,2 (1 + spot rate ) 1 (1 + 0.0605) 1 0,1"
+  },
+  "after": {
+   "explanation_en": "The forward rate is computed as follows: 1y1y forward rate = (1 + 2-year spot rate)^2 / (1 + 1-year spot rate) − 1 = (1.0732)^2 / (1.0605) − 1 = 8.61%."
+  }
+ },
+ {
+  "id": "3d9c10da-298c-49ce-bbd0-b22a2a4ac54d",
+  "before": {
+   "explanation_en": "(1 + S3)3 = (1 + S2)2(1 + 2y1y) (1 + 2y1y) = (1 + S3)3 / (1 + S2)2 (1 + 2y1y) = (1.0611)3 / (1.0576)2 = 1.0681 2y1y = 6.81%"
+  },
+  "after": {
+   "explanation_en": "(1 + S3)^3 = (1 + S2)^2 × (1 + 2y1y), so (1 + 2y1y) = (1 + S3)^3 / (1 + S2)^2 = (1.0611)^3 / (1.0576)^2 = 1.0681, and 2y1y = 6.81%."
+  }
+ },
+ {
+  "id": "b8606822-2279-46f1-96b6-97a6d18cec1e",
+  "before": {
+   "explanation_en": "NPV and IRR criteria are commonly used to make capital investment decisions. The general rule is to accept a project if:\nthe project's NPV is positive or\nthe project's IRR is greater than the required rate of return (ie, hurdle rate).\nFor independent projects with conventional cash flows, the NPV and IRR lead to the same investment decision. When a project has a positive\nNPV, IRR will always be greater than the project's required rate of return, and vice versa.\nIRR and NPV can produce conflicting rankings when projects are mutually exclusive (ie, the firm can accept only one project). NPV is a better\ncriterion than IRR since the NPV model:\nshows the amount of value added to the firm, whereas IRR shows only the rate of return, not the actual value added. In this case, Project B\nhas a higher IRR (24.3%) that translates into a lower NPV of £18.10 million (as per the calculations below). The greater the NPV, the more\nvalue added to the firm.\nuses a more conservative reinvestment rate. The discounted cash flow analysis implicitly assumes cash flows are reinvested at the discount\nrate, which is the required rate of return (for NPV) or the IRR. Required rates of return are returns that could be earned on equivalent\nprojects, so NPV reflects a more realistic reinvestment assumption.\n12 30 55\n= −60 + + + = 20.49\nNPV of Project A\n(1 + 0.08)1 (1 + 0.08)2 (1 + 0.08)3\n60 45 5\n= −80 + + + = 18.10\nNPV of Project B\n(1 + 0.08)1 (1 + 0.08)2 (1 + 0.08)3\nThe company should choose Project A since the projects are mutually exclusive and Project A has a greater NPV than Project B.\nDescribe the capital allocation process, calculate net present value (NPV), internal rate of return (IRR), and return on invested capital (ROIC),\nand contrast their use in capital allocation"
+  },
+  "after": {
+   "explanation_en": "NPV and IRR criteria are commonly used to make capital investment decisions. The general rule is to accept a project if:\nthe project's NPV is positive or\nthe project's IRR is greater than the required rate of return (ie, hurdle rate).\nFor independent projects with conventional cash flows, the NPV and IRR lead to the same investment decision. When a project has a positive\nNPV, IRR will always be greater than the project's required rate of return, and vice versa.\nIRR and NPV can produce conflicting rankings when projects are mutually exclusive (ie, the firm can accept only one project). NPV is a better\ncriterion than IRR since the NPV model:\nshows the amount of value added to the firm, whereas IRR shows only the rate of return, not the actual value added. In this case, Project B\nhas a higher IRR (24.3%) that translates into a lower NPV of £18.10 million (as per the calculations below). The greater the NPV, the more\nvalue added to the firm.\nuses a more conservative reinvestment rate. The discounted cash flow analysis implicitly assumes cash flows are reinvested at the discount\nrate, which is the required rate of return (for NPV) or the IRR. Required rates of return are returns that could be earned on equivalent\nprojects, so NPV reflects a more realistic reinvestment assumption.\n\nNPV of Project A = −60 + 12 / (1.08)^1 + 30 / (1.08)^2 + 55 / (1.08)^3 = 20.49\n\nNPV of Project B = −80 + 60 / (1.08)^1 + 45 / (1.08)^2 + 5 / (1.08)^3 = 18.10\n\nThe company should choose Project A since the projects are mutually exclusive and Project A has a greater NPV than Project B."
+  }
+ },
+ {
+  "id": "0903ddd0-63c9-425c-993e-327b1e0cbe78",
+  "before": {
+   "explanation_en": "3y3y = ⎡ ⎢ ⎣ ⎤ ⎥ ⎦ 1/3 −1 (1+S6)6 (1+S3)3 Banks typically need to maintain excess reserves in order to meet regulatory requirements. As a result, a bank must invest in assets that are more conservative than those invested by other types of financial institutions. An endowment will usually have significant long-term spending requirements in addition to its current expenses. Thus, a college endowment should accept higher risk in order to attain the returns indicated by its mandate. A mutual fund company may invest in many types of securities depending on the type of funds being managed. Investments may range from conservative money market funds to more aggressive derivatives. Therefore, a mutual fund company's level of risk tolerance may be greater than or less than those of a bank or endowment.",
+   "topic": "Ethics & Professional Standards"
+  },
+  "after": {
+   "explanation_en": "Banks typically need to maintain excess reserves in order to meet regulatory requirements. As a result, a bank must invest in assets that are more conservative than those invested by other types of financial institutions. An endowment will usually have significant long-term spending requirements in addition to its current expenses. Thus, a college endowment should accept higher risk in order to attain the returns indicated by its mandate. A mutual fund company may invest in many types of securities depending on the type of funds being managed. Investments may range from conservative money market funds to more aggressive derivatives. Therefore, a mutual fund company's level of risk tolerance may be greater than or less than those of a bank or endowment.",
+   "topic": "Portfolio Management"
+  }
+ },
+ {
+  "id": "26fc8459-f671-418f-9b3f-c6e294d60194",
+  "before": {
+   "explanation_en": "If all the three coupon payments are reinvested at 11.5%, the future value of coupon payments is\n$34.16 as calculated below:\n7x(1+11.5%)2+ 7x(1+11.5%)1+ 7 = 23.5076\nThe interest on interest gain from compounding is 2.51 (23.51-21).",
+   "topic": "Ethics & Professional Standards"
+  },
+  "after": {
+   "explanation_en": "If all three coupon payments are reinvested at 11.5%, the future value of the coupon payments is $23.51, as calculated below:\n\n7 × (1.115)^2 + 7 × (1.115) + 7 = 23.5076\n\nThe interest on interest gain from compounding is 23.51 − 21 = $2.51 (the three coupons alone total 3 × 7 = $21).",
+   "topic": "Fixed Income"
+  }
+ },
+ {
+  "id": "230a2514-b2f5-4a45-9d62-5cbe4d0ed19f",
+  "before": {
+   "explanation_en": "(1+ 1.9%) x (1+ 2.25%) x (1+ 3.5%) = (1+ z3)3\n(1.0190 x 1.0225 x 1.035) = (1+ z3)3\n1.0784 = (1+ z3)3\nz3 = 2.5477 2.55%\n≅",
+   "topic": "Ethics & Professional Standards"
+  },
+  "after": {
+   "explanation_en": "(1 + 1.90%) × (1 + 2.25%) × (1 + 3.50%) = (1 + z3)^3\n\n1.0190 × 1.0225 × 1.0350 = 1.0784 = (1 + z3)^3\n\nz3 = (1.0784)^(1/3) − 1 = 2.5477% ≈ 2.55%",
+   "topic": "Fixed Income"
+  }
+ },
+ {
+  "id": "89de4700-4e1e-4214-a7f6-e179248f0111",
+  "before": {
+   "explanation_en": "With a future value of $500,000, a present value of $365,000, and a maturity of 10 years, the annualized rate of return is calculated as shown: $500,000 = $365,000 10 (1+r) $500,000 (1 + r)10 = = 1.36986 $365,000 r = 1.369861/10 −1 = 0.0320 On the calculator, N = 10; PV = –365,000; PMT = 0; FV = 500,000; CPT I/Y = 3.2. Because the annualized return is 3.20% and the question asks about what the bond's price must be to be above 3.20%, the price of the bond must be below the purchase price of $365,000. The relationship between the price and rate of return is inverse; for the rate of return to be above 3.20%, the price must fall."
+  },
+  "after": {
+   "explanation_en": "With a future value of $500,000, a present value of $365,000, and a maturity of 10 years, the annualized rate of return is calculated as shown: $500,000 = $365,000 × (1 + r)^10, so (1 + r)^10 = $500,000 / $365,000 = 1.36986 and r = 1.36986^(1/10) − 1 = 0.0320. On the calculator, N = 10; PV = −365,000; PMT = 0; FV = 500,000; CPT I/Y = 3.2. Because the annualized return is 3.20% and the question asks about what the bond's price must be to be above 3.20%, the price of the bond must be below the purchase price of $365,000. The relationship between the price and rate of return is inverse; for the rate of return to be above 3.20%, the price must fall."
+  }
+ },
+ {
+  "id": "69c02a2c-4346-47fd-b2dc-bc5ffb2c2cfc",
+  "before": {
+   "explanation_en": "Implied forward rates can be derived based on observable spot rates in the fixed income market. The result is that the implied 1-year forward rate one year in the future can be derived based on this formula: (1+S )2 2 = (1+1y1y) (1+S ) 1 2 (1.065) −1 = 0.0776 (1.0525) The forward rate (1y1y) is equal to 7.76%. The forward rate will be higher than both spot rates, which means it cannot be between 5.25% and 6.50%. The investor should be indifferent between the 2-year bond paying 6.50% and 1-year bonds at 5.25% and 7.76%."
+  },
+  "after": {
+   "explanation_en": "Implied forward rates can be derived based on observable spot rates in the fixed income market. The implied 1-year forward rate one year in the future can be derived based on this formula: (1 + 1y1y) = (1 + S2)^2 / (1 + S1), so 1y1y = (1.065)^2 / (1.0525) − 1 = 0.0776. The forward rate (1y1y) is equal to 7.76%. The forward rate will be higher than both spot rates, which means it cannot be between 5.25% and 6.50%. The investor should be indifferent between the 2-year bond paying 6.50% and 1-year bonds at 5.25% and 7.76%."
+  }
+ },
+ {
+  "id": "fdbb9135-e346-428f-a618-6fce277fd906",
+  "before": {
+   "explanation_en": "To calculate the implied cost of equity, we rearrange the constant growth formula as follows: D ×(1+g) 0 1.50×1.04 r = +g = +0.04 = 7.32% P 47.00 0"
+  },
+  "after": {
+   "explanation_en": "To calculate the implied cost of equity, we rearrange the constant growth formula as follows: r = D0 × (1 + g) / P0 + g = (1.50 × 1.04) / 47.00 + 0.04 = 7.32%."
+  }
+ },
+ {
+  "id": "2ee8b747-bfba-487e-a911-fe6680d0111f",
+  "before": {
+   "explanation_en": "The two-year holding period return is +100%. The effective annual rate is (1 + 1.00)1/2 – 1 = 41.42%. The equivalent annual rate of interest on a continuously compound basis is ln(1.4142) = 34.66%. Alternatively, we can calculate the two-year continuously compounded rate as ln(2) = 69.31% and divide by two to get 34.66%."
+  },
+  "after": {
+   "explanation_en": "The two-year holding period return is +100%. The effective annual rate is (1 + 1.00)^(1/2) − 1 = 41.42%. The equivalent annual rate of interest on a continuously compounded basis is ln(1.4142) = 34.66%. Alternatively, we can calculate the two-year continuously compounded rate as ln(2) = 69.31% and divide by two to get 34.66%."
+  }
+ },
+ {
+  "id": "16465dea-5f39-45d5-b621-c996614e2386",
+  "before": {
+   "explanation_en": "Annualized return for investor = (1− 0.5%)52-1 =-22.95%"
+  },
+  "after": {
+   "explanation_en": "Annualized return for the investor = (1 − 0.5%)^52 − 1 = −22.95%, so the expected loss over one year is about 22.9%."
+  }
+ },
+ {
+  "id": "f3b003a4-83bb-475c-b4af-94bac07915e5",
+  "before": {
+   "explanation_en": "If we want the 3-year forward rate in three years, the appropriate formula is: 6 1/3 ⎡ (1+S ) ⎤ 6 3y3y = ⎢ ⎥ −1 ⎣ (1+S )3 ⎦ 3 S = 6-year spot rate and S = 3-year spot rate. 6 3"
+  },
+  "after": {
+   "explanation_en": "If we want the 3-year forward rate in three years, the appropriate formula is: 3y3y = [(1 + S6)^6 / (1 + S3)^3]^(1/3) − 1, where S6 = 6-year spot rate and S3 = 3-year spot rate."
+  }
+ },
+ {
+  "id": "39aae7ec-5089-4278-a52d-99e10d987ac1",
+  "before": {
+   "explanation_en": "⎡ (1+z )1+2 ⎤ 1/2 ⎡ (1.12)3 ⎤ 1/2 3 f2 = ⎢ ⎥ −1 = ⎢ ⎥ −1 = 13.01% 1 1 (1.10) ⎣ (1+z ) ⎦ ⎣ ⎦ 1 (3×12)−(1×10) Note: = 13 2"
+  },
+  "after": {
+   "explanation_en": "1y2y = [(1 + z3)^3 / (1 + z1)]^(1/2) − 1 = [(1.12)^3 / (1.10)]^(1/2) − 1 = 13.01%. Note: as an approximation, [(3 × 12) − (1 × 10)] / 2 = 13%."
+  }
+ },
+ {
+  "id": "4c601ccd-a9bf-4c8c-bc09-fed19039b35d",
+  "before": {
+   "explanation_en": "Given the two-year forward rate two years from now, the next point on an annual forward rate curve is the two-year forward rate three years from now, 3y2y. This rate can be derived from the three-year and five-year spot rates as follows: (1 + S5)5 = (1 + S3)3 (1 + 3y2y)2."
+  },
+  "after": {
+   "explanation_en": "Given the two-year forward rate two years from now, the next point on an annual forward rate curve is the two-year forward rate three years from now, 3y2y. This rate can be derived from the three-year and five-year spot rates as follows: (1 + S5)^5 = (1 + S3)^3 × (1 + 3y2y)^2."
+  }
+ },
+ {
+  "id": "b3e9df59-2d46-48db-84b5-bd14177be982",
+  "before": {
+   "explanation_en": "(1+S )4 = (1+S )(1+1y1y)(1+2y1y)(1+3y1y) 4 1 (1.075)4 = (1.06)(1.073)(1+2y1y)(1.089) 1+2y1y = 0.078"
+  },
+  "after": {
+   "explanation_en": "(1 + S4)^4 = (1 + S1)(1 + 1y1y)(1 + 2y1y)(1 + 3y1y)\n\n(1.075)^4 = (1.06)(1.073)(1 + 2y1y)(1.089)\n\n2y1y = 0.078, or 7.8%"
+  }
+ },
+ {
+  "id": "61eca035-9f2d-4c31-8894-497c235a0fdf",
+  "before": {
+   "explanation_en": "Money duration is modified duration multiplied by the full price of the bond. The price of the bond per 100 of face value is 100 / (1 + 0.065 / 2)20 = 52.747. The annual modified duration is 10 / (1 + 0.065) = 9.39. The money duration per 100 of face value is 9.39 × 52.747 = 495.29."
+  },
+  "after": {
+   "explanation_en": "Money duration is modified duration multiplied by the full price of the bond. The price of the bond per 100 of face value is 100 / (1 + 0.065 / 2)^20 = 52.747. The annual modified duration is 10 / (1 + 0.065) = 9.39. The money duration per 100 of face value is 9.39 × 52.747 = 495.29."
+  }
+ },
+ {
+  "id": "4f3cebcd-181f-4813-ab91-3cc379d5f772",
+  "before": {
+   "explanation_en": "3y1y = [(1 + S4)4 / (1 + S3)3] − 1 This calculation requires the 3-year and 4-year spot rates."
+  },
+  "after": {
+   "explanation_en": "3y1y = [(1 + S4)^4 / (1 + S3)^3] − 1. This calculation requires the 3-year and 4-year spot rates."
+  }
+ },
+ {
+  "id": "cdf46526-ca51-4eb8-a92e-5e241e3626c8",
+  "before": {
+   "explanation_en": "The 3-year spot rate is the discount rate for a 3-year zero-coupon security. To eliminate any opportunity for arbitrage, the 3-year spot rate should equal the compounded equivalent of borrowing at expected forward rates: 3-year spot rate = [(1 + 0.03)(1 + 0.065)2]1/3 – 1 = 0.0532 = 5.32%. Note that the answer can be approximated simply by averaging the 1-year rate and the 2-year forward rate one year from now: (3 + 6.5 + 6.5) / 3 = 5.33%."
+  },
+  "after": {
+   "explanation_en": "The 3-year spot rate is the discount rate for a 3-year zero-coupon security. To eliminate any opportunity for arbitrage, the 3-year spot rate should equal the compounded equivalent of borrowing at expected forward rates: 3-year spot rate = [(1 + 0.03)(1 + 0.065)^2]^(1/3) − 1 = 0.0532 = 5.32%. Note that the answer can be approximated simply by averaging the 1-year rate and the 2-year forward rate one year from now: (3 + 6.5 + 6.5) / 3 = 5.33%."
+  }
+ },
+ {
+  "id": "94c55786-f6a4-4c86-8e20-179633413aa6",
+  "before": {
+   "explanation_en": "The two-stage dividend discount model is used to find the value of a company expected to have high growth (short-term) followed by lower growth\n(long-term). The high-growth stage is assumed to last for n years followed by an infinite long-term growth stage:\nThe dividend in the first year of the long-term growth stage, D = D , is a component in estimating the intrinsic value of the stock, since it is\nn+1 4\nused to calculate the terminal value of the first stage. D is found by first multiplying D (€1.00) by (1 + g )3 to account for three years of dividend\n4 0 S\ngrowth during the high-growth stage and then multiplying by (1 + g ) to account for one year of dividend growth during the long-term growth stage.\nL\nSubstitute values into the formula for D to calculate D :\nn+1 4\nThe required rate of return is used to calculate the present value of future dividends, not to calculate the dividends themselves.\n(Choice B) €1.26 results from multiplying D by (1 + g )4: €1 × (1.06)4 = €1.26. The dividend increases by the short-term growth rate (6%) only\n0 S\nduring the high-growth period (Years 1-3). In Year 4, the dividend grows at the long-term growth rate of 3%.\n(Choice C) €1.30 results from multiplying D by (1 + g )4(1 +g ): €1 × (1.06)4(1.03) = €1.30. The short-term growth rate applies for Years 1-3. In\n0 S L\nYear 4, the dividend grows at the long-term growth rate of 3%."
+  },
+  "after": {
+   "explanation_en": "The two-stage dividend discount model (two-stage DDM) is used to find the value of a company expected to have high dividend growth (short-term growth) lasting for a certain number of years, followed by lower, positive, long-term constant growth for an infinite number of years:\n\nV0 = D0(1 + gS)^1 / (1 + r)^1 + D0(1 + gS)^2 / (1 + r)^2 + … + D0(1 + gS)^n / (1 + r)^n + [D(n+1) / (r − gL)] / (1 + r)^n\n\nIn the second stage of the two-stage DDM, the amount of the dividend grows at a constant rate, so the rate of dividend growth does not increase or decrease. For example, with D0 = €1.00, gS = 9% for Years 1-3 and gL = 3% thereafter, D3 = €1.30, the first dividend of the long-term growth stage is D4 = D3(1 + gL) = €1.30(1.03) = €1.34, and the next is D5 = D4(1 + gL) = €1.34(1.03) = €1.38. The rate of dividend growth is constant, but the amount of the dividend is not the same each year (Choices A and C).\n\nThings to remember: the two-stage dividend discount model is used to value a company expected to experience high growth, followed by lower, long-term growth. The second stage consists of lower, constant, long-term growth that lasts for an infinite number of years."
+  }
+ },
+ {
+  "id": "b025f988-6058-4905-941d-a0934fabf69d",
+  "before": {
+   "explanation_en": "If the stated rate is 9% then the effective six month (period) rate is 9% / 2 = 4.5% The effective annual rate is, therefore, (1 + period rate)# Periods in a year – 1 EAR = (1 + 4.5%)2 – 1 = 9.2%"
+  },
+  "after": {
+   "explanation_en": "If the stated rate is 9%, then the effective six-month (period) rate is 9% / 2 = 4.5%. The effective annual rate is, therefore, (1 + period rate)^(number of periods in a year) − 1: EAR = (1 + 4.5%)^2 − 1 = 9.2%."
+  }
+ },
+ {
+  "id": "0ca27c43-a611-4c15-9188-163a621e9e7d",
+  "before": {
+   "explanation_en": "(1 + 1 1 )(1 + s ) = (1 + s )2 y y 1 2 (1 + 0.05)(1 + s ) = (1 + 0.06)2 1 (1 + s ) = (1.06)2 / (1 + 0.05) 1 1 + s = 1.1236 / 1.05 1 1 + s = 1.0701 1 s = 0.07 or 7% 1"
+  },
+  "after": {
+   "explanation_en": "(1 + S1)(1 + 1y1y) = (1 + S2)^2\n\n(1 + S1)(1 + 0.05) = (1 + 0.06)^2\n\n(1 + S1) = (1.06)^2 / (1.05) = 1.1236 / 1.05 = 1.0701\n\nS1 = 0.07, or 7%"
+  }
+ },
+ {
+  "id": "8c4ebc0d-f6ef-43c8-8d4c-96d7a59f35c7",
+  "before": {
+   "explanation_en": "2 (1+r 2 ) 1.0252 F = −1 = −1 = 3.2% 1,1 (1+r )1 1.0181 1"
+  },
+  "after": {
+   "explanation_en": "F1,1 = (1 + r2)^2 / (1 + r1) − 1 = (1.025)^2 / (1.018) − 1 = 3.2%."
+  }
+ },
+ {
+  "id": "715ee747-ac6c-4330-ab0b-8c49d8b35a46",
+  "before": {
+   "explanation_en": "A zero-coupon bond pays no interest, but it is most often purchased at a price heavily discounted from par value. The equation that shows the relationship between the present value (the purchase price), the future value, time, and yield to maturity is shown as follows: $1,000 $726.27 = (1+r)10 1,000 1+r = √10 726.27 r = 1.0325−1 = 0.0325, or 3.25 This can also be answered using the calculator: N = 10; PV = –726.27; PMT = 0; FV = 1,000. CPT I/Y = 3.25. 2.75% is the yield to maturity if the present value is incorrectly input as $762.27 instead of $726.27. The yield on similar bonds does not reflect the yield on a specific bond."
+  },
+  "after": {
+   "explanation_en": "A zero-coupon bond pays no interest, but it is most often purchased at a price heavily discounted from par value. The equation that shows the relationship between the present value (the purchase price), the future value, time, and yield to maturity is: $726.27 = $1,000 / (1 + r)^10, so 1 + r = (1,000 / 726.27)^(1/10) = 1.0325 and r = 0.0325, or 3.25%. This can also be answered using the calculator: N = 10; PV = −726.27; PMT = 0; FV = 1,000; CPT I/Y = 3.25. 2.75% is the yield to maturity if the present value is incorrectly input as $762.27 instead of $726.27. The yield on similar bonds does not reflect the yield on a specific bond."
+  }
+ },
+ {
+  "id": "babab75d-84cd-43b0-875a-ff5062922c6c",
+  "before": {
+   "explanation_en": "The two-stage dividend discount model is used to find the value of a company expected to have high growth (short-term) followed by lower growth\n(long-term). The high-growth stage is assumed to last for n years followed by an infinite long-term growth stage:\nThe dividend in the first year of the long-term growth stage, D = D , is a component in estimating the intrinsic value of the stock, since it is\nn+1 4\nused to calculate the terminal value of the first stage. D is found by first multiplying D (€1.00) by (1 + g )3 to account for three years of dividend\n4 0 S\ngrowth during the high-growth stage and then multiplying by (1 + g ) to account for one year of dividend growth during the long-term growth stage.\nL\nSubstitute values into the formula for D to calculate D :\nn+1 4\nThe required rate of return is used to calculate the present value of future dividends, not to calculate the dividends themselves.\n(Choice B) €1.26 results from multiplying D by (1 + g )4: €1 × (1.06)4 = €1.26. The dividend increases by the short-term growth rate (6%) only\n0 S\nduring the high-growth period (Years 1-3). In Year 4, the dividend grows at the long-term growth rate of 3%.\n(Choice C) €1.30 results from multiplying D by (1 + g )4(1 +g ): €1 × (1.06)4(1.03) = €1.30. The short-term growth rate applies for Years 1-3. In\n0 S L\nYear 4, the dividend grows at the long-term growth rate of 3%."
+  },
+  "after": {
+   "explanation_en": "The two-stage dividend discount model (DDM) is used to find the value of a company expected to have high growth (short term), followed by lower constant growth (long term). The high-growth stage is assumed to last for a certain number of (n) years, followed by an infinite constant growth stage.\n\nIn the two-stage DDM, the Gordon growth model (GGM) is used to find the value of the second stage, which has long-term dividend growth. The value (V3) of the long-term growth stage dividends at the end of Year 3, €61.50, can be used to calculate the long-term growth rate using the GGM. To derive the long-term growth rate, rearrange the GGM and substitute the values to calculate gL:\n\nV3 = D4 / (r − gL), so r − gL = D4 / V3 and gL = r − D4 / V3\n\ngL = 0.07 − €1.23 / €61.50 = 0.07 − 0.02 = 5%"
+  }
+ },
+ {
+  "id": "d19764fc-1122-4063-970d-f24bb4590be3",
+  "before": {
+   "explanation_en": "The rate of return (or horizon return) is the geometric average annual rate that equates the initial investment with the value accumulated by\nthe end of the holding period (ie, investment horizon). The accumulated value, or total money return, is the sum of:\nprice at which the bond is sold\ncumulative coupon payments\nreinvestment income on any coupons received before the end of the holding period\nThese three components can be computed in two steps. The bond must be priced at a 5% yield three years in the future (when 17 years remain\nuntil maturity). The coupon payments plus reinvestment income are calculated simultaneously by solving for the future value of an annuity.\nThe total money return divided by the initial investment is equal to 1 + the total rate of return. That outcome is annualized by raising it to the power\nof (1/holding period) and subtracting 1 (ie, removing the value of the initial investment).\n(Choice A) 8.94% uses a total money return reflecting only the bond price and the three coupons received over the investment horizon. This\nsolution omits the reinvestment income on the first two coupons.\n(Choice C) 10.06% is the arithmetic (rather than the standard geometric) average annual return. 10.06% is based on the accurate total rate of\nreturn (30.19%) divided by 3, rather than (1 + total rate of return)1/3 – 1."
+  },
+  "after": {
+   "explanation_en": "The rate of return (or horizon return) is the geometric average annual rate that equates the initial investment with the value accumulated by the end of the holding period (ie, investment horizon): Annual rate of return = (Total money return / Initial investment)^(1/n) − 1. The accumulated value, or total money return, is the sum of:\n\n- price at which the bond is sold\n- cumulative coupon payments\n- reinvestment income on any coupons received before the end of the holding period\n\nThese three components can be computed in two steps. The bond must be priced at a 5% yield three years in the future (when 17 years remain until maturity). The coupon payments plus reinvestment income are calculated simultaneously by solving for the future value of an annuity.\n\n| Steps | Calculations |\n|---|---|\n| Price of 6% coupon 17-year bond at a 5% YTM | 6 / (1.05)^1 + 6 / (1.05)^2 + … + 106 / (1.05)^17 = 111.2741 |\n| Coupons plus reinvestment income = future value of a 3-year annuity | 6 × [(1.05)^3 − 1] / 0.05 = 18.9150 |\n| Total money return | 111.2741 + 18.9150 = 130.1891 |\n| Annual rate of return | (130.1891 / 100)^(1/3) − 1 = 0.0919 |\n\nThe total money return divided by the initial investment is equal to 1 + the total rate of return. That outcome is annualized by raising it to the power of (1/holding period) and subtracting 1 (ie, removing the value of the initial investment).\n\n(Choice A) 8.94% uses a total money return reflecting only the bond price and the three coupons received over the investment horizon. This solution omits the reinvestment income on the first two coupons.\n\n(Choice C) 10.06% is the arithmetic (rather than the standard geometric) average annual return. 10.06% is based on the accurate total rate of return (30.19%) divided by 3, rather than (1 + total rate of return)^(1/3) − 1."
+  }
+ },
+ {
+  "id": "ecb9c85c-60d7-48a2-8517-dbfd21f8e09e",
+  "before": {
+   "explanation_en": "The first step when building a sale-based pro forma financial model is to forecast revenue. Revenue growth is typically based on volume\ngrowth, price growth, changes to the product mix, foreign currency fluctuations, and acquisitions. After projected revenues are modeled, analysts\noften determine expenses (eg, COGS, SG&A) based on a percent of revenue. The expense percentages are frequently based on a combination\nof historical average and management guidance.\nCalculate Annual revenue growth\nannual = (1 + Volume growth %)(1 + Price/mix growth %)(1 + Foreign currency change %) − 1\ngrowth = (1 + 0.07)(1 + 0.03)(1 + −0.01) − 1\nrate* = 0.0911 or 9.11%\nCalculate\nRevenue = Revenue × (1 + Growth rate)2\n20X3 20X1\n20X3\n= 100 × (1 + 0.0911)2 = 119.05\nrevenue\n*Revenue growth is calculated geometrically in this scenario\nThen apply COGS and SG&A percentages to 20X3 revenue to determine expenses and operating profit (EBIT):\nin € millions 20X1 20X3\nRevenue 100.00 119.05\nCOGS 30.00 35.71 ← 119.05 × 30%\nGross profit 70.00 83.33\nSG&A 50.00 59.52 ← 119.05 × 50%\nEBIT 20.00 23.81"
+  },
+  "after": {
+   "explanation_en": "The first step when building a sale-based pro forma financial model is to forecast revenue. Revenue growth is typically based on volume\ngrowth, price growth, changes to the product mix, foreign currency fluctuations, and acquisitions. After projected revenues are modeled, analysts\noften determine expenses (eg, COGS, SG&A) based on a percent of revenue. The expense percentages are frequently based on a combination\nof historical average and management guidance.\n\nAnnual revenue growth rate = (1 + Volume growth %)(1 + Price/mix growth %)(1 + Foreign currency change %) − 1 = (1 + 0.07)(1 + 0.03)(1 − 0.01) − 1 = 0.0911, or 9.11% (calculated geometrically in this scenario)\n\n20X3 revenue = 20X1 revenue × (1 + growth rate)^2 = 100 × (1 + 0.0911)^2 = 119.05\n\nThen apply COGS and SG&A percentages to 20X3 revenue to determine expenses and operating profit (EBIT):\n\n| € millions | 20X1 | 20X3 |\n|---|---|---|\n| Revenue | 100.00 | 119.05 |\n| COGS | 30.00 | 35.71 (119.05 × 30%) |\n| Gross profit | 70.00 | 83.33 |\n| SG&A | 50.00 | 59.52 (119.05 × 50%) |\n| EBIT | 20.00 | 23.81 |"
+  }
+ },
+ {
+  "id": "0fa43566-3987-464a-b5e7-d1c902585e30",
+  "before": {
+   "explanation_en": "The equation for the three-year spot rate, S , is (1 + S )(1 + 1 1 )(1 + 2 1 ) = (1 + S )3. Also, 3 1 y y y y 3 (1 + S )(1 + 1 1 ) = (1 + S )2. So, (1 + 2 1 ) = (1 + S )3 / (1 + S )2, computed as: (1 + 0.121)3 / 1 y y 2 y y 3 2 (1 + 0.113)2 = 1.137. Thus, 2 1 = 0.137, or 13.7%. y y"
+  },
+  "after": {
+   "explanation_en": "The equation for the three-year spot rate, S3, is (1 + S1)(1 + 1y1y)(1 + 2y1y) = (1 + S3)^3. Also, (1 + S1)(1 + 1y1y) = (1 + S2)^2. So, (1 + 2y1y) = (1 + S3)^3 / (1 + S2)^2, computed as (1.121)^3 / (1.113)^2 = 1.137. Thus, 2y1y = 0.137, or 13.7%."
+  }
+ },
+ {
+  "id": "6de6a7cb-6ca9-416e-853e-be5bd4a9a7f8",
+  "before": {
+   "explanation_en": "Time-weighted return = (225 + 5 – 200) / 200 = 15%; (470 + 10 – 450) / 450 = 6.67%; [(1.15) (1.0667)]1/2 – 1 = 10.8% Money-weighted return: 200 + [225 / (1 + return)] = [5 / (1 + return)] + [480 / (1 + return)2]; money return = approximately 9.4% Note that the easiest way to solve for the money-weighted return is to set up the equation and plug in the answer choices to find the discount rate that makes outflows equal to inflows. Using the financial calculators to calculate the money-weighted return: (The following keystrokes assume that the financial memory registers are cleared of prior work.) TI Business Analyst II Plus® Enter CF0: 200, +/-, Enter, down arrow Enter CF1: 220, +/-, Enter, down arrow, down arrow Enter CF2: 480, Enter, down arrow, down arrow, Compute IRR: IRR, CPT Result:  9.39 HP 12C® Enter CF0: 200, CHS, g, CF0 Enter CF1: 220, CHS, g, CFj Enter CF2: 480, g, CFj Compute IRR: f, IRR Result:  9.39"
+  },
+  "after": {
+   "explanation_en": "Time-weighted return = (225 + 5 – 200) / 200 = 15%; (470 + 10 – 450) / 450 = 6.67%; [(1.15) × (1.0667)]^(1/2) − 1 = 10.8% Money-weighted return: 200 + [225 / (1 + return)] = [5 / (1 + return)] + [480 / (1 + return)^2]; money return = approximately 9.4% Note that the easiest way to solve for the money-weighted return is to set up the equation and plug in the answer choices to find the discount rate that makes outflows equal to inflows. Using the financial calculators to calculate the money-weighted return: (The following keystrokes assume that the financial memory registers are cleared of prior work.) TI Business Analyst II Plus® Enter CF0: 200, +/-, Enter, down arrow Enter CF1: 220, +/-, Enter, down arrow, down arrow Enter CF2: 480, Enter, down arrow, down arrow, Compute IRR: IRR, CPT Result:  9.39 HP 12C® Enter CF0: 200, CHS, g, CF0 Enter CF1: 220, CHS, g, CFj Enter CF2: 480, g, CFj Compute IRR: f, IRR Result:  9.39"
+  }
+ },
+ {
+  "id": "4d2c7f6f-c52f-44c3-a0fa-a04ce565623f",
+  "before": {
+   "explanation_en": "P/E = dividend payout ratio k−g P/E = = 7.5 0.6 0.14−0.06 First, we need to calculate the required rate of return. When a stock's beta equals 1, the required return is equal to the market return, or 10.0%. Thus, ke = 0.10. Alternative: Using the capital asset pricing model (CAPM), ke = Rf + Beta * (Rm – Rf) = 4.5% + 1 * (10.0% - 4.5%) = 4.5% + 5.5% = 10.0%. Next, we need to calculate the dividends for years 1 and 2. D1 = D0 × (1 + g) = 2.50 × (1.10) = 2.75 D2 = D1 × (1 + g) = 2.75 × (1.10) = 3.03 Then, we use the one-year holding period DDM to calculate the present value of the expected stock cash flows (assuming the one-year hold). P0 = [D1/ (1 + ke)] + [P1 / (1 + ke)] = [$2.75 / (1.10)] + [$25.0 / (1.10)] = $25.23. Shortcut: since the growth rate in dividends, g, was equal to ke, the present value of next year's dividend is equal to last year's dividend. Finally, we use the multi-period DDM to calculate the return for the stock if held for two years. P0 = [D1/ (1 + ke)] + [D2/ (1 + ke)2] + [P2 / (1 + ke)2] = [$2.75 / (1.10)] + [$3.03 / (1.10)2] + [$30.0 / (1.10)2] = $29.79. Note: since the growth rate in dividends, g, was equal to ke, the present value of next year's dividend is equal to last year's dividend (for periods 1 and 2). Thus, a quick calculation would be 2.5 × 2 + $30.00 / (1.10)2 = 29.79."
+  },
+  "after": {
+   "explanation_en": "First, we need to calculate the required rate of return. When a stock's beta equals 1, the required return is equal to the market return, or 10.0%. Thus, ke = 0.10. Alternative: Using the capital asset pricing model (CAPM), ke = Rf + Beta × (Rm − Rf) = 4.5% + 1 × (10.0% − 4.5%) = 4.5% + 5.5% = 10.0%. Next, we need to calculate the dividends for years 1 and 2. D1 = D0 × (1 + g) = 2.50 × (1.10) = 2.75 D2 = D1 × (1 + g) = 2.75 × (1.10) = 3.03 Then, we use the one-year holding period DDM to calculate the present value of the expected stock cash flows (assuming the one-year hold). P0 = [D1/ (1 + ke)] + [P1 / (1 + ke)] = [$2.75 / (1.10)] + [$25.0 / (1.10)] = $25.23. Shortcut: since the growth rate in dividends, g, was equal to ke, the present value of next year's dividend is equal to last year's dividend. Finally, we use the multi-period DDM to calculate the return for the stock if held for two years. P0 = [D1/ (1 + ke)] + [D2 / (1 + ke)^2] + [P2 / (1 + ke)^2] = [$2.75 / (1.10)] + [$3.03 / (1.10)^2] + [$30.0 / (1.10)^2] = $29.79. Note: since the growth rate in dividends, g, was equal to ke, the present value of next year's dividend is equal to last year's dividend (for periods 1 and 2). Thus, a quick calculation would be 2.5 × 2 + $30.00 / (1.10)^2 = 29.79."
+  }
+ },
+ {
+  "id": "cb65d0b3-8baa-46ea-a033-82acb2fccff9",
+  "before": {
+   "explanation_en": "$726.27 = 1 + r = 10√ r = 1.0325 −1 = 0.0325,  or 3.25 $1,000 (1+r)10 1,000 726.27 The Gordon growth model, also known as the DDM, takes the next period's dividend and divides it by the difference between the required return and the growth rate. The formula can be algebraically manipulated to isolate the required rate of return. The calculation to determine the required rate of return is shown: The 11.68% answer option is the output if the current dividend is discounted by the growth rate rather than increased by the growth rate to get to the next period's dividend. The 12.00% answer option is the output if the current dividend is used in the calculation without adjusting for the growth rate."
+  },
+  "after": {
+   "explanation_en": "The Gordon growth model, also known as the DDM, takes the next period's dividend and divides it by the difference between the required return and the growth rate. The formula can be algebraically manipulated to isolate the required rate of return: r = D0 × (1 + g) / P0 + g = (1.50 × 1.045) / 20 + 0.045 = 0.0784 + 0.045 = 12.34%. The 11.68% answer option is the output if the current dividend is discounted by the growth rate rather than increased by the growth rate to get to the next period's dividend. The 12.00% answer option is the output if the current dividend is used in the calculation without adjusting for the growth rate."
+  }
+ }
+]
