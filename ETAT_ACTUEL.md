@@ -13,6 +13,7 @@ Codjo est inscrit au CFA L1 de mai 2027. Les supports sont dans `D:\CLAUDE\Proje
 - Pondérations 2027 officielles : Ethics 10-15 (contre 15-20), Quant 11-14 (contre 6-9), Derivatives 6-9, Alts 6-9, le reste inchangé. Renommages : Corporate Finance, Equities, Derivatives and Risk Management, Portfolio Construction.
 - Quant et Equities ont été réécrits (Equities passe de 8 à 12 LM). Ethics compte 10 LM, un par Standard, et n'a plus de module GIPS. Les autres topics sont inchangés.
 - La banque de 7 249 questions et les poids de l'app (`progress.py`, `streamlit_app.py`, `auth.CFA_TOPICS`) correspondent encore à 2026.
+- 2e passe : les 12 ePub ont été lus en entier (1,63 million de mots). Ils contiennent tout le texte des PDF, et en plus 4 919 formules MathML, 1 529 tableaux HTML, le texte alternatif de 807 figures, 382 descriptions détaillées de graphiques, et un balisage des Pre-tests (23), Knowledge Checks (168), Question Sets (230) et Practice Problems. L'ePub est la source à privilégier pour tout import. Les extractions sont dans `CFA L1_2027\_extraction\`.
 - En attente : Codjo doit indiquer le plan des améliorations.
 
 ## Session 68 (partie 3) — Traduction FR des explications, dans l'abonnement (2026-11-29, commit bf97d71)
