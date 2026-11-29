@@ -154,3 +154,22 @@ def test_switch_clears_universe_scoped_state(env):
     assert "quiz_questions" not in at.session_state
     assert "universe" not in at.session_state
     assert at.session_state["user_id"] == admin["id"]
+
+
+def test_choice_survives_an_interrupted_rerun(env):
+    """Production bug (2026-11-29): on Streamlit Cloud a rerun requested by the
+    cookie bridge could interrupt the click rerun, losing `if st.button(...)`.
+    The card buttons now store the choice in an on_click callback; Home must
+    apply it on the next run even though the button itself reads False."""
+    _, admin, _ = env
+    at = _run("streamlit_app.py", admin, _universe_choice="2027")
+    assert at.session_state["universe"] == "2027"
+    assert "_universe_choice" not in at.session_state
+
+
+def test_switch_request_survives_on_inner_page(env):
+    _, admin, _ = env
+    at = _run("pages/2_Quiz.py", admin, _universe_picker=True)
+    assert "universe" not in at.session_state  # sent to the selector, not auto-restored
+    keys = [b.key for b in at.button if b.key and b.key.startswith("open_universe_")]
+    assert sorted(keys) == ["open_universe_2027", "open_universe_classic"]

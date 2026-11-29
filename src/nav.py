@@ -11,7 +11,9 @@ import streamlit as st
 
 from src.auth import get_current_user, logout
 from src.styles import render_sidebar_brand, render_sidebar_user
-from src.universe import available_universes, config, is_admin, leave_universe
+from src.universe import (
+    available_universes, choose_universe, config, is_admin, request_universe_picker,
+)
 
 
 def render_universe_badge() -> None:
@@ -29,15 +31,14 @@ def render_universe_badge() -> None:
         unsafe_allow_html=True,
     )
     if len(available_universes()) > 1:
-        if st.button("⇄ Switch universe", width="stretch", key="nav_switch_universe"):
-            leave_universe()
-            st.switch_page("streamlit_app.py")
+        st.button("⇄ Switch universe", width="stretch", key="nav_switch_universe",
+                  on_click=request_universe_picker)
 
 
 def render_universe_selector(db, user: dict) -> None:
     """Post-login screen: one card per available universe."""
     from src.progress import compute_mastery_map, readiness_score
-    from src.universe import UNIVERSES, activate_universe
+    from src.universe import UNIVERSES
 
     st.markdown(
         f'<div style="text-align:center;margin:1.5rem 0 0.4rem;">'
@@ -82,10 +83,9 @@ def render_universe_selector(db, user: dict) -> None:
                 f'</div>',
                 unsafe_allow_html=True,
             )
-            if st.button(f"Open {u['short_label']} →", key=f"open_universe_{key}",
-                         type="primary", width="stretch"):
-                activate_universe(key)
-                st.rerun()
+            st.button(f"Open {u['short_label']} →", key=f"open_universe_{key}",
+                      type="primary", width="stretch",
+                      on_click=choose_universe, args=(key,))
 
 
 def render_sidebar() -> None:

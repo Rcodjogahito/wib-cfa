@@ -23,7 +23,7 @@ try:
     from src.nav import render_sidebar, render_universe_selector
     from src.progress import compute_mastery_map, readiness_score, weak_topics
     from src.styles import inject_styles, metric_card, render_hero, render_page_header, render_ticker, render_question, render_explanation, fix_ligature_artifacts
-    from src.universe import activate_universe, available_universes, config as universe_config, topics, weight_label
+    from src.universe import activate_universe, apply_pending_choice, available_universes, config as universe_config, topics, weight_label
 except Exception as _e:
     st.error(f"**Erreur d'import — {type(_e).__name__}:** `{_e}`")
     st.code(_tb.format_exc())
@@ -46,10 +46,11 @@ db = get_db()
 # ── Universe gate: choose a universe after login ──────────────────────────────
 
 _allowed = available_universes()
+apply_pending_choice()  # a card was clicked (callback) -> activate it now
 if st.session_state.get("universe") not in _allowed:
     if len(_allowed) == 1:  # a single universe: nothing to choose
         activate_universe(_allowed[0])
-        st.rerun()
+if st.session_state.get("universe") not in _allowed:
     render_sidebar()
     render_universe_selector(db, user)
     st.stop()

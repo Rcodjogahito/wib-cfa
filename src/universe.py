@@ -297,6 +297,8 @@ def require_universe() -> str:
     universe (or the only available one) instead of bouncing to the selector.
     """
     ss = st.session_state
+    if ss.get("_universe_picker"):  # the user asked to switch: go to the selector
+        st.switch_page("streamlit_app.py")
     if ss.get("universe") in available_universes():
         return ss["universe"]
     allowed = available_universes()
@@ -321,3 +323,27 @@ def leave_universe() -> None:
     for k in list(ss.keys()):
         if k not in _KEEP_ON_SWITCH:
             del ss[k]
+
+
+# ── Button callbacks ──────────────────────────────────────────────────────────
+# Universe buttons use on_click callbacks, never `if st.button(...)`: callbacks
+# run before the script, so the choice survives a rerun that is interrupted by
+# another rerun request (on Streamlit Cloud the cookie bridge can request one
+# while the selector is still querying Supabase, which silently dropped clicks).
+
+def choose_universe(universe: str) -> None:
+    """on_click of a selector card: remember the choice (applied by Home)."""
+    st.session_state["_universe_choice"] = universe
+
+
+def request_universe_picker() -> None:
+    """on_click of "Switch universe": leave the universe and show the selector."""
+    leave_universe()
+    st.session_state["_universe_picker"] = True
+
+
+def apply_pending_choice() -> None:
+    """Home: activate the universe chosen through choose_universe(), if any."""
+    choice = st.session_state.pop("_universe_choice", None)
+    if choice in available_universes():
+        activate_universe(choice)  # clears every other key, incl. _universe_picker
