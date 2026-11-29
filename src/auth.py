@@ -3,14 +3,14 @@ WIB CFA — Authentication helpers.
 Login with pseudo + last 2 letters of surname — no password required.
 The composite key (pseudo + suffix, both lowercased) uniquely identifies a user.
 
-Session persistence: st.context.cookies (read, synchronous) + hidden JS
-component (write/clear). Zero new dependencies, works on Streamlit Cloud.
+Session persistence: cookie "wib_uid" (90 days) read and written in the
+browser by a tiny st.components.v2 bridge (_cookie_bridge) whose JavaScript
+runs in the app page and reports the cookie value back to Python.
 
-Cookie timing note: st.context.cookies reads the cookies from the HTTP
-request that established the WebSocket session. It does NOT update mid-
-session on st.rerun(). Writing cookies via JS (st.components.v1.html)
-takes effect in the browser immediately, but the updated value is only
-visible to st.context.cookies on the NEXT full page load (new HTTP GET).
+Why not st.context.cookies: on Streamlit Community Cloud the proxy forwards no
+cookies to the app (verified 2026-11-29: st.context.cookies was empty while the
+browser held wib_uid), so server-side reading never restored a session there.
+It is kept only as a fallback when components v2 is unavailable.
 """
 
 from __future__ import annotations
@@ -18,7 +18,6 @@ from __future__ import annotations
 import re as _re
 
 import streamlit as st
-from src.styles import run_js
 
 from src.database import get_db
 
@@ -40,39 +39,62 @@ _COOKIE = "wib_uid"
 _MAX_AGE = 60 * 60 * 24 * 90  # 90 days
 
 
-# ── Cookie helpers ────────────────────────────────────────────────────────────
+# ── Cookie bridge ─────────────────────────────────────────────────────────────
 
-def _write_cookie(user_id: str) -> None:
-    c = f"{_COOKIE}={user_id}; max-age={_MAX_AGE}; path=/; SameSite=Lax"
-    run_js(
-        f"""<script>
-        (function(){{
-            var c="{c}";
-            try{{window.parent.document.cookie=c;}}catch(e){{}}
-            try{{document.cookie=c;}}catch(e){{}}
-        }})();
-        </script>"""
-    )
+_COOKIE_JS = r"""
+export default function(component) {
+    const { data, setStateValue } = component;
+    const d = data || {};
+    if (d.action === "write" && d.value) {
+        document.cookie = "wib_uid=" + encodeURIComponent(d.value)
+            + "; max-age=" + d.maxAge + "; path=/; SameSite=Lax";
+    } else if (d.action === "erase") {
+        document.cookie = "wib_uid=; max-age=0; path=/; SameSite=Lax";
+    }
+    const m = document.cookie.match(/(?:^|;\s*)wib_uid=([^;]*)/);
+    setStateValue("uid", m ? decodeURIComponent(m[1]) : "");
+}
+"""
+
+def _cookie_component():
+    """Register (idempotent, no warning) and return the bridge, or None.
+
+    Registered on every run rather than once at import: on Streamlit < 1.67
+    the registry can be reset while this module stays cached, which raised
+    "Component 'wib_cookie_bridge' is not registered".
+    """
+    try:
+        return st.components.v2.component("wib_cookie_bridge", js=_COOKIE_JS)
+    except Exception:  # Streamlit without components v2
+        return None
 
 
-def _erase_cookie() -> None:
-    c = f"{_COOKIE}=; max-age=0; path=/; SameSite=Lax"
-    run_js(
-        f"""<script>
-        (function(){{
-            var c="{c}";
-            try{{window.parent.document.cookie=c;}}catch(e){{}}
-            try{{document.cookie=c;}}catch(e){{}}
-        }})();
-        </script>"""
-    )
-
-
-def _read_cookie() -> str | None:
+def _read_cookie_server() -> str | None:
+    """Server-side read: works locally, empty on Streamlit Community Cloud."""
     try:
         return st.context.cookies.get(_COOKIE)
     except Exception:
         return None
+
+
+def _cookie_bridge(action: str | None = None, value: str | None = None) -> str | None:
+    """Mount the bridge (call exactly once per run) and return the cookie value.
+
+    Returns the uid seen by the browser, "" when there is no cookie, or None
+    while the browser has not reported yet (first run of a page load).
+    """
+    component = _cookie_component()
+    if component is None:
+        return _read_cookie_server()
+    res = component(
+        key="wib_cookie_bridge",
+        data={"action": action, "value": value, "maxAge": _MAX_AGE},
+        on_uid_change=lambda: None,
+    )
+    uid = getattr(res, "uid", None)
+    if uid is None:
+        uid = _read_cookie_server()
+    return uid
 
 
 # ── Session helpers ───────────────────────────────────────────────────────────
@@ -84,20 +106,6 @@ def _load_session(user: dict) -> None:
     st.session_state["user_username"] = user.get("first_name") or user.get("email", "")
     st.session_state["diagnostic_done"] = bool(user.get("diagnostic_done", False))
     st.session_state["diagnostic_score"] = user.get("diagnostic_score")
-
-
-def _try_restore_from_cookie() -> bool:
-    uid = _read_cookie()
-    if not uid:
-        return False
-    if uid == st.session_state.get("_logged_out_uid"):
-        return False
-    db = get_db()
-    user = db.get_user_by_id(uid)
-    if not user:
-        return False
-    _load_session(user)
-    return True
 
 
 # ── Public API ────────────────────────────────────────────────────────────────
@@ -114,42 +122,40 @@ def _start_keepalive() -> None:
     _keepalive_fragment()
 
 
-def _sync_cookie_with_session() -> None:
-    """Write (or erase) the session cookie from a normal, complete page run.
+def _sync_cookie() -> None:
+    """Mount the cookie bridge once per run, write/erase as needed, restore sessions.
 
-    Writing it right before st.rerun() raced with the rerun: the browser often
-    never executed the script, so the user was logged out on the next visit.
-    The script is re-sent on every run until the browser reports the cookie
-    (st.context.cookies is refreshed on each full page load).
+    Cookie writes happen from a complete page run (never right before
+    st.rerun(), which raced with the browser and often dropped the write).
     """
-    uid = st.session_state.get("user_id")
-    current = _read_cookie()
-    if uid and (current != uid or st.session_state.get("_cookie_erased")):
-        _write_cookie(uid)
-    elif not uid and current and current == st.session_state.get("_logged_out_uid"):
-        _erase_cookie()
-        st.session_state["_cookie_erased"] = True
+    ss = st.session_state
+    uid = ss.get("user_id")
+    known = ss.get("_browser_uid")
+    action = value = None
+    if uid and known != uid:
+        action, value = "write", uid
+    elif not uid and known and known == ss.get("_logged_out_uid"):
+        action = "erase"
+    browser_uid = _cookie_bridge(action, value)
+    if browser_uid is not None:
+        ss["_browser_uid"] = browser_uid
+    if not uid and browser_uid and browser_uid != ss.get("_logged_out_uid"):
+        user = get_db().get_user_by_id(browser_uid)
+        if user:
+            _load_session(user)
 
 
 def require_auth() -> bool:
     """Return True if authenticated; show login form and return False otherwise."""
-    if st.session_state.get("user_id") or _try_restore_from_cookie():
-        _sync_cookie_with_session()
+    _sync_cookie()
+    if st.session_state.get("user_id"):
         _start_keepalive()
         return True
-    _sync_cookie_with_session()
     _render_login_form()
     return False
 
 
 def _render_login_form() -> None:
-    # TEMP diagnostic (session 68): cookie NAMES received by the server, never values
-    if st.query_params.get("dbg") == "1":
-        try:
-            _names = sorted(dict(st.context.cookies).keys())
-        except Exception as _e:  # pragma: no cover
-            _names = [f"error: {type(_e).__name__}"]
-        st.caption("dbg-cookies: " + (", ".join(_names) or "(none)"))
     # Center in a narrow column for clean form layout on wide screens
     _, col, _ = st.columns([1, 1.1, 1])
 
