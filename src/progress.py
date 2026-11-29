@@ -1,14 +1,16 @@
 """
-WIB CFA — Progress analytics helpers.
+WIB CFA — Progress and mastery calculations (universe-aware).
 """
 
-from typing import Dict, List
-from src.auth import CFA_TOPICS
+from typing import Dict, List, Optional
+
+from src.universe import config, topics
 
 
-def compute_mastery_map(progress_rows: List[Dict]) -> Dict[str, float]:
-    """Return {topic: mastery_pct} for all 10 CFA topics (0.0 if not started)."""
-    result = {t: 0.0 for t in CFA_TOPICS}
+def compute_mastery_map(progress_rows: List[Dict],
+                        universe: Optional[str] = None) -> Dict[str, float]:
+    """Return {topic: mastery_pct} for the 10 topics of the universe (0.0 if not started)."""
+    result = {t: 0.0 for t in topics(universe)}
     for row in progress_rows:
         topic = row.get("topic")
         if topic in result:
@@ -24,19 +26,8 @@ def weak_topics(mastery_map: Dict[str, float], threshold: float = 50.0) -> List[
     return [t for t, v in mastery_map.items() if v < threshold]
 
 
-def readiness_score(mastery_map: Dict[str, float]) -> float:
-    """Weighted readiness estimate based on CFA exam topic weights."""
-    weights = {
-        "Ethics & Professional Standards": 0.15,
-        "Quantitative Methods": 0.10,
-        "Economics": 0.10,
-        "Financial Statement Analysis": 0.13,
-        "Corporate Issuers": 0.09,
-        "Equity Investments": 0.11,
-        "Fixed Income": 0.11,
-        "Derivatives": 0.06,
-        "Alternative Investments": 0.06,
-        "Portfolio Management": 0.09,
-    }
+def readiness_score(mastery_map: Dict[str, float], universe: Optional[str] = None) -> float:
+    """Weighted readiness estimate based on the universe's CFA exam topic weights."""
+    weights = config(universe)["weights"]
     score = sum(mastery_map.get(t, 0.0) * w for t, w in weights.items())
     return round(score, 1)

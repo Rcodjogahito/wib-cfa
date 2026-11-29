@@ -9,11 +9,13 @@ import plotly.graph_objects as go
 import streamlit as st
 
 from src.adaptive import get_exam_questions
-from src.auth import get_current_user, logout, require_auth
+from src.auth import get_current_user, require_auth
 from src.database import get_db
+from src.nav import render_sidebar
+from src.universe import config as universe_config, require_universe, topics, weight_label
 from src.styles import (
     inject_styles, metric_card, question_first_line,
-    render_page_header, render_question, render_explanation, render_sidebar_brand, render_sidebar_user,
+    render_page_header, render_question, render_explanation,
     fix_ligature_artifacts,
 )
 
@@ -26,25 +28,12 @@ st.set_page_config(
 inject_styles()
 
 _authed = require_auth()  # before the sidebar, so a cookie-restored session shows the user menu
-with st.sidebar:
-    render_sidebar_brand()
-    st.divider()
-    if st.session_state.get("user_id"):
-        render_sidebar_user(get_current_user()["username"])
-        st.divider()
-    st.page_link("streamlit_app.py", label="Home", icon="🏠")
-    st.page_link("pages/1_Study.py", label="Study Notes", icon="📖")
-    st.page_link("pages/2_Quiz.py", label="Quiz", icon="🎯")
-    st.page_link("pages/3_Flashcards.py", label="Flashcards", icon="🃏")
-    st.page_link("pages/4_Progress.py", label="Progress", icon="📈")
-    st.page_link("pages/5_Exam_Simulator.py", label="Exam Simulator", icon="⏱️")
-    st.divider()
-    if st.session_state.get("user_id"):
-        if st.button("Sign out", width="stretch"):
-            logout()
-
 if not _authed:
+    render_sidebar()
     st.stop()
+
+require_universe()  # restores the last universe after a server restart
+render_sidebar()
 
 user = get_current_user()
 db = get_db()
@@ -82,35 +71,17 @@ Replicates the real exam format as closely as possible.
 """,
 )
 
-# ── CFA Level 1 official topic allocations — source: CFA Institute 2026 ──────
-# Official weight ranges (all questions free-standing, equally weighted, A/B/C)
-# Ethics 15-20% | Quant 6-9% | Econ 6-9% | FSA 11-14% | Corp 6-9%
-# Equity 11-14% | FI 11-14% | Deriv 5-8% | AI 7-10%   | PM 8-12%
-_TOPIC_COUNTS_180 = {
-    "Ethics & Professional Standards": 27,  # 15.0% — within 15-20% ✓
-    "Quantitative Methods":            14,  # 7.8%  — within 6-9%  ✓
-    "Economics":                       14,  # 7.8%  — within 6-9%  ✓
-    "Financial Statement Analysis":    21,  # 11.7% — within 11-14% ✓
-    "Corporate Issuers":               14,  # 7.8%  — within 6-9%  ✓
-    "Equity Investments":              21,  # 11.7% — within 11-14% ✓
-    "Fixed Income":                    21,  # 11.7% — within 11-14% ✓
-    "Derivatives":                     12,  # 6.7%  — within 5-8%  ✓
-    "Alternative Investments":         15,  # 8.3%  — within 7-10% ✓
-    "Portfolio Management":            21,  # 11.7% — within 8-12% ✓
-}  # total = 180
+if db.count_questions() == 0 and not state.get("exam_active"):
+    st.info("The question bank of this universe is being built. "
+            "The exam simulator opens as soon as it is imported and validated.")
+    st.stop()
 
-_TOPIC_COUNTS_45 = {
-    "Ethics & Professional Standards":  8,  # 17.8% — within 15-20% ✓
-    "Quantitative Methods":             4,  # 8.9%  — within 6-9%  ✓
-    "Economics":                        4,  # 8.9%  — within 6-9%  ✓
-    "Financial Statement Analysis":     5,  # 11.1% — within 11-14% ✓
-    "Corporate Issuers":                3,  # 6.7%  — within 6-9%  ✓
-    "Equity Investments":               5,  # 11.1% — within 11-14% ✓
-    "Fixed Income":                     5,  # 11.1% — within 11-14% ✓
-    "Derivatives":                      3,  # 6.7%  — within 5-8%  ✓
-    "Alternative Investments":          4,  # 8.9%  — within 7-10% ✓
-    "Portfolio Management":             4,  # 8.9%  — within 8-12% ✓
-}  # total = 45 — all topics within official CFA ranges
+# ── CFA Level 1 official topic allocations, per universe ─────────────────────
+# Counts and official ranges live in src/universe.py (classic = CFA Institute 2026,
+# 2027 = CFA Institute 2027). validate_config() guarantees totals of 180 / 45 and
+# that every topic stays inside its official range.
+_TOPIC_COUNTS_180 = dict(universe_config()["exam_counts_180"])
+_TOPIC_COUNTS_45 = dict(universe_config()["exam_counts_45"])
 
 MOCK_CONFIGS = {
     "Mock Partial (45Q — 1h07)": {
@@ -203,8 +174,13 @@ if not state["exam_active"]:
                 st.rerun()
 
     st.markdown("---")
-    with st.expander("CFA Level 1 — Official exam standards (2026 curriculum)"):
-        st.markdown("""
+    with st.expander(f"CFA Level 1 — Official exam standards ({universe_config()['curriculum']})"):
+        _rows = "\n".join(
+            f"| {t} | {weight_label(t)} | {_TOPIC_COUNTS_180[t]} ({_TOPIC_COUNTS_180[t] / 180 * 100:.1f}%) "
+            f"| {_TOPIC_COUNTS_45[t]} ({_TOPIC_COUNTS_45[t] / 45 * 100:.1f}%) |"
+            for t in topics()
+        )
+        st.markdown(f"""
 **Format** — 180 MCQ · 3 choices (A/B/C) · 2 sessions × 90Q × 135 min · ~90 sec/question
 **Scoring** — All questions equally weighted · No negative marking · No penalty for guessing
 **Pass rate** — ~41% historical average · ~43–45% recent administrations
@@ -212,16 +188,7 @@ if not state["exam_active"]:
 
 | Topic | Official Range | Full (180Q) | Partial (45Q) |
 |---|---|---|---|
-| Ethics & Professional Standards | 15–20% | 27 (15.0%) | 8 (17.8%) |
-| Quantitative Methods | 6–9% | 14 (7.8%) | 4 (8.9%) |
-| Economics | 6–9% | 14 (7.8%) | 4 (8.9%) |
-| Financial Statement Analysis | 11–14% | 21 (11.7%) | 5 (11.1%) |
-| Corporate Issuers | 6–9% | 14 (7.8%) | 3 (6.7%) |
-| Equity Investments | 11–14% | 21 (11.7%) | 5 (11.1%) |
-| Fixed Income | 11–14% | 21 (11.7%) | 5 (11.1%) |
-| Derivatives | 5–8% | 12 (6.7%) | 3 (6.7%) |
-| Alternative Investments | 7–10% | 15 (8.3%) | 4 (8.9%) |
-| Portfolio Management | 8–12% | 21 (11.7%) | 4 (8.9%) |
+{_rows}
 
 *All simulated counts are within the official CFA Institute weight ranges.*
 *Once Session 1 is submitted, you cannot return to it. Session 2 starts immediately after.*

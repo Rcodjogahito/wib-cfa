@@ -6,34 +6,23 @@ Radar chart, score history, mastery bars, weak areas, readiness estimate.
 import plotly.graph_objects as go
 import streamlit as st
 
-from src.auth import CFA_TOPICS, get_current_user, logout, require_auth
+from src.auth import get_current_user, require_auth
 from src.database import get_db
+from src.nav import render_sidebar
+from src.universe import require_universe, topics, weight_label
 from src.progress import compute_mastery_map, readiness_score, weak_topics
-from src.styles import inject_styles, metric_card, render_page_header, render_sidebar_brand, render_sidebar_user
+from src.styles import inject_styles, metric_card, render_page_header
 
 st.set_page_config(page_title="Progress — WIB CFA", page_icon="📈", layout="wide", initial_sidebar_state="collapsed")
 inject_styles()
 
 _authed = require_auth()  # before the sidebar, so a cookie-restored session shows the user menu
-with st.sidebar:
-    render_sidebar_brand()
-    st.divider()
-    if st.session_state.get("user_id"):
-        render_sidebar_user(get_current_user()["username"])
-        st.divider()
-    st.page_link("streamlit_app.py", label="Home", icon="🏠")
-    st.page_link("pages/1_Study.py", label="Study Notes", icon="📖")
-    st.page_link("pages/2_Quiz.py", label="Quiz", icon="🎯")
-    st.page_link("pages/3_Flashcards.py", label="Flashcards", icon="🃏")
-    st.page_link("pages/4_Progress.py", label="Progress", icon="📈")
-    st.page_link("pages/5_Exam_Simulator.py", label="Exam Simulator", icon="⏱️")
-    st.divider()
-    if st.session_state.get("user_id"):
-        if st.button("Sign out", width="stretch"):
-            logout()
-
 if not _authed:
+    render_sidebar()
     st.stop()
+
+require_universe()  # restores the last universe after a server restart
+render_sidebar()
 
 user = get_current_user()
 db = get_db()
@@ -90,8 +79,8 @@ col_radar, col_gauge = st.columns([3, 2])
 
 with col_radar:
     st.markdown('<div class="section-header">Mastery by topic</div>', unsafe_allow_html=True)
-    labels = [t.split(" ")[0] for t in CFA_TOPICS]
-    values = [mastery[t] for t in CFA_TOPICS]
+    labels = [t.split(" ")[0] for t in topics()]
+    values = [mastery[t] for t in topics()]
 
     fig_radar = go.Figure(go.Scatterpolar(
         r=values + [values[0]],
@@ -156,21 +145,8 @@ st.markdown("---")
 
 st.markdown('<div class="section-header">Topic breakdown</div>', unsafe_allow_html=True)
 
-WEIGHTS = {
-    "Ethics & Professional Standards": "15–20%",
-    "Quantitative Methods": "6–9%",
-    "Economics": "6–9%",
-    "Financial Statement Analysis": "11–14%",
-    "Corporate Issuers": "6–9%",
-    "Equity Investments": "11–14%",
-    "Fixed Income": "11–14%",
-    "Derivatives": "5–8%",
-    "Alternative Investments": "7–10%",
-    "Portfolio Management": "8–12%",
-}
-
 col_a, col_b = st.columns(2)
-for i, topic in enumerate(CFA_TOPICS):
+for i, topic in enumerate(topics()):
     pct = mastery[topic]
     col = col_a if i % 2 == 0 else col_b
     with col:
@@ -180,7 +156,7 @@ for i, topic in enumerate(CFA_TOPICS):
         cor = row.get("total_correct", 0)
         st.markdown(
             f'<div style="margin-bottom:0.2rem;">'
-            f'<b>{topic}</b> <span style="color:#888;font-size:0.8rem;">({WEIGHTS.get(topic,"")})</span> — '
+            f'<b>{topic}</b> <span style="color:#888;font-size:0.8rem;">({weight_label(topic)})</span> — '
             f'<span style="color:{color};font-weight:700;">{pct:.0f}%</span>'
             f'<span style="color:#aaa;font-size:0.78rem;margin-left:8px;">{cor}/{att}</span>'
             f'</div>',

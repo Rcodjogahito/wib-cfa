@@ -1,0 +1,323 @@
+"""
+WIB CFA — Universes.
+
+An universe is a self-contained study space: its own question bank, flashcards,
+study notes, topic list, exam weights, progress and diagnostic.
+
+    classic : CFA Level 1, curriculum 2025-2026 (archive, the historical app)
+    2027    : CFA Level 1, curriculum 2027 (sources: D:\\CLAUDE\\Projet CFA\\CFA L1_2027)
+
+Every database read/write is scoped to the active universe (see
+src/database.py, which resolves `universe=None` to `current_universe()`).
+The classic configuration below reproduces the values that were hard-coded in
+the pages before universes existed; tests/test_universe.py pins them.
+"""
+
+from __future__ import annotations
+
+from typing import Dict, List, Optional
+
+import streamlit as st
+
+ADMIN_EMAIL = "samto"
+DEFAULT_UNIVERSE = "classic"
+
+# Session keys that survive a universe switch (authentication + cookie bridge).
+_KEEP_ON_SWITCH = {
+    "user_id", "user_email", "user_first_name", "user_username",
+    "_browser_uid", "_logged_out_uid", "_ka", "wib_cookie_bridge",
+}
+
+# ── Configuration ─────────────────────────────────────────────────────────────
+
+_CLASSIC_TOPICS = [
+    "Ethics & Professional Standards",
+    "Quantitative Methods",
+    "Economics",
+    "Financial Statement Analysis",
+    "Corporate Issuers",
+    "Equity Investments",
+    "Fixed Income",
+    "Derivatives",
+    "Alternative Investments",
+    "Portfolio Management",
+]
+
+# Topic names exactly as in the 2027 curriculum volumes and Topic Outlines.
+_TOPICS_2027 = [
+    "Ethical and Professional Standards",
+    "Quantitative Methods",
+    "Economics",
+    "Financial Statement Analysis",
+    "Corporate Finance",
+    "Equities",
+    "Fixed Income",
+    "Derivatives",
+    "Alternative Investments",
+    "Portfolio Construction",
+]
+
+UNIVERSES: Dict[str, Dict] = {
+    "classic": {
+        "label": "CFA Level 1 - classic (archive 2026)",
+        "short_label": "Classic (archive 2026)",
+        "curriculum": "2026 curriculum",
+        "description": "The historical WIB question bank, built on the 2025-2026 curriculum. "
+                       "Kept as an archive with all your history.",
+        "public": True,
+        "topics": _CLASSIC_TOPICS,
+        # Readiness score weights (sum = 1.00)
+        "weights": {
+            "Ethics & Professional Standards": 0.15,
+            "Quantitative Methods": 0.10,
+            "Economics": 0.10,
+            "Financial Statement Analysis": 0.13,
+            "Corporate Issuers": 0.09,
+            "Equity Investments": 0.11,
+            "Fixed Income": 0.11,
+            "Derivatives": 0.06,
+            "Alternative Investments": 0.06,
+            "Portfolio Management": 0.09,
+        },
+        # Official CFA Institute 2026 ranges: (low %, high %)
+        "weight_ranges": {
+            "Ethics & Professional Standards": (15, 20),
+            "Quantitative Methods": (6, 9),
+            "Economics": (6, 9),
+            "Financial Statement Analysis": (11, 14),
+            "Corporate Issuers": (6, 9),
+            "Equity Investments": (11, 14),
+            "Fixed Income": (11, 14),
+            "Derivatives": (5, 8),
+            "Alternative Investments": (7, 10),
+            "Portfolio Management": (8, 12),
+        },
+        "exam_counts_180": {
+            "Ethics & Professional Standards": 27,
+            "Quantitative Methods": 14,
+            "Economics": 14,
+            "Financial Statement Analysis": 21,
+            "Corporate Issuers": 14,
+            "Equity Investments": 21,
+            "Fixed Income": 21,
+            "Derivatives": 12,
+            "Alternative Investments": 15,
+            "Portfolio Management": 21,
+        },
+        "exam_counts_45": {
+            "Ethics & Professional Standards": 8,
+            "Quantitative Methods": 4,
+            "Economics": 4,
+            "Financial Statement Analysis": 5,
+            "Corporate Issuers": 3,
+            "Equity Investments": 5,
+            "Fixed Income": 5,
+            "Derivatives": 3,
+            "Alternative Investments": 4,
+            "Portfolio Management": 4,
+        },
+        "study_plan": [
+            ("Week 1", "Diagnostic + Ethics, Quant, Economics, FSA"),
+            ("Week 2", "Corporate Issuers, Equity, Fixed Income + review weak areas from W1"),
+            ("Week 3", "Derivatives, Alternatives, Portfolio Mgmt + Mock Partial"),
+            ("Week 4", "Mock Full ×3 + targeted weak area review"),
+        ],
+    },
+    "2027": {
+        "label": "CFA Level 1 - 2027",
+        "short_label": "2027",
+        "curriculum": "2027 curriculum",
+        "description": "Built from the official 2027 curriculum: new topic names and weights, "
+                       "rewritten Quant, Equities and Ethics.",
+        # Hidden (admin only) until the 2027 bank is imported and validated.
+        "public": False,
+        "topics": _TOPICS_2027,
+        # Readiness weights = midpoints of the official 2027 ranges, normalised (sum = 1.00)
+        "weights": {
+            "Ethical and Professional Standards": 0.122,
+            "Quantitative Methods": 0.122,
+            "Economics": 0.073,
+            "Financial Statement Analysis": 0.122,
+            "Corporate Finance": 0.073,
+            "Equities": 0.122,
+            "Fixed Income": 0.122,
+            "Derivatives": 0.073,
+            "Alternative Investments": 0.073,
+            "Portfolio Construction": 0.098,
+        },
+        # Official CFA Institute 2027 ranges (Level I exam page)
+        "weight_ranges": {
+            "Ethical and Professional Standards": (10, 15),
+            "Quantitative Methods": (11, 14),
+            "Economics": (6, 9),
+            "Financial Statement Analysis": (11, 14),
+            "Corporate Finance": (6, 9),
+            "Equities": (11, 14),
+            "Fixed Income": (11, 14),
+            "Derivatives": (6, 9),
+            "Alternative Investments": (6, 9),
+            "Portfolio Construction": (8, 12),
+        },
+        "exam_counts_180": {
+            "Ethical and Professional Standards": 22,
+            "Quantitative Methods": 22,
+            "Economics": 13,
+            "Financial Statement Analysis": 22,
+            "Corporate Finance": 13,
+            "Equities": 22,
+            "Fixed Income": 22,
+            "Derivatives": 13,
+            "Alternative Investments": 13,
+            "Portfolio Construction": 18,
+        },
+        "exam_counts_45": {
+            "Ethical and Professional Standards": 6,
+            "Quantitative Methods": 5,
+            "Economics": 3,
+            "Financial Statement Analysis": 6,
+            "Corporate Finance": 3,
+            "Equities": 6,
+            "Fixed Income": 6,
+            "Derivatives": 3,
+            "Alternative Investments": 3,
+            "Portfolio Construction": 4,
+        },
+        "study_plan": [
+            ("Week 1", "Diagnostic + Ethics, Quant, Economics, FSA"),
+            ("Week 2", "Corporate Finance, Equities, Fixed Income + review weak areas from W1"),
+            ("Week 3", "Derivatives, Alternatives, Portfolio Construction + Mock Partial"),
+            ("Week 4", "Mock Full ×3 + targeted weak area review"),
+        ],
+    },
+}
+
+
+# ── Integrity checks (run by tests and at import) ─────────────────────────────
+
+def validate_config() -> List[str]:
+    """Return a list of configuration errors (empty list = valid)."""
+    errors: List[str] = []
+    for key, u in UNIVERSES.items():
+        topics = u["topics"]
+        if len(topics) != 10 or len(set(topics)) != 10:
+            errors.append(f"{key}: expected 10 distinct topics")
+        for field in ("weights", "weight_ranges", "exam_counts_180", "exam_counts_45"):
+            if set(u[field]) != set(topics):
+                errors.append(f"{key}.{field}: keys differ from topics")
+        if abs(sum(u["weights"].values()) - 1.0) > 0.0015:
+            errors.append(f"{key}.weights: sum {sum(u['weights'].values()):.4f} != 1")
+        for field, total in (("exam_counts_180", 180), ("exam_counts_45", 45)):
+            counts = u[field]
+            if sum(counts.values()) != total:
+                errors.append(f"{key}.{field}: sum {sum(counts.values())} != {total}")
+            for t, n in counts.items():
+                lo, hi = u["weight_ranges"].get(t, (0, 100))
+                pct = n / total * 100
+                if not (lo - 1e-9 <= pct <= hi + 1e-9):
+                    errors.append(f"{key}.{field}: {t} {pct:.1f}% outside {lo}-{hi}%")
+    return errors
+
+
+_ERRORS = validate_config()
+if _ERRORS:  # fail loudly: a wrong weight table must never reach users
+    raise ValueError("Invalid universe configuration: " + "; ".join(_ERRORS))
+
+
+# ── Accessors ─────────────────────────────────────────────────────────────────
+
+def current_universe() -> str:
+    """Active universe of the current Streamlit session ('classic' outside a session)."""
+    try:
+        u = st.session_state.get("universe")
+    except Exception:  # no Streamlit runtime (scripts, tests)
+        u = None
+    return u if u in UNIVERSES else DEFAULT_UNIVERSE
+
+
+def config(universe: Optional[str] = None) -> Dict:
+    return UNIVERSES[universe or current_universe()]
+
+
+def topics(universe: Optional[str] = None) -> List[str]:
+    return list(config(universe)["topics"])
+
+
+def weight_label(topic: str, universe: Optional[str] = None) -> str:
+    rng = config(universe)["weight_ranges"].get(topic)
+    return f"{rng[0]}–{rng[1]}%" if rng else ""
+
+
+def is_admin(email: Optional[str] = None) -> bool:
+    if email is None:
+        try:
+            email = st.session_state.get("user_email")
+        except Exception:
+            email = None
+    return email == ADMIN_EMAIL
+
+
+def available_universes(email: Optional[str] = None) -> List[str]:
+    """Universes the user may open: public ones, plus hidden ones for the admin."""
+    admin = is_admin(email)
+    return [k for k, u in UNIVERSES.items() if u["public"] or admin]
+
+
+# ── Activation ────────────────────────────────────────────────────────────────
+
+def activate_universe(universe: str) -> None:
+    """Switch the session to `universe`.
+
+    Clears every universe-scoped session key (quiz, diagnostic, flashcards,
+    exam, widget states) so nothing from the previous universe leaks, then
+    loads this universe's diagnostic status and records the opening.
+    """
+    if universe not in available_universes():
+        raise ValueError(f"Universe not available: {universe}")
+    from src.database import get_db
+
+    ss = st.session_state
+    for k in list(ss.keys()):
+        if k not in _KEEP_ON_SWITCH:
+            del ss[k]
+    ss["universe"] = universe
+
+    db = get_db()
+    uid = ss.get("user_id")
+    if uid:
+        done, score = db.get_diagnostic_status(uid, universe)
+        ss["diagnostic_done"] = done
+        ss["diagnostic_score"] = score
+        db.touch_universe(uid, universe)
+
+
+def require_universe() -> str:
+    """Make sure a universe is active on inner pages.
+
+    After a server restart the session is wiped: restore the user's last opened
+    universe (or the only available one) instead of bouncing to the selector.
+    """
+    ss = st.session_state
+    if ss.get("universe") in available_universes():
+        return ss["universe"]
+    allowed = available_universes()
+    target = None
+    uid = ss.get("user_id")
+    if uid:
+        from src.database import get_db
+        last = get_db().get_last_universe(uid)
+        if last in allowed:
+            target = last
+    if target is None and len(allowed) == 1:
+        target = allowed[0]
+    if target is None:
+        st.switch_page("streamlit_app.py")
+    activate_universe(target)
+    return target
+
+
+def leave_universe() -> None:
+    """Return to the universe selector (keeps authentication)."""
+    ss = st.session_state
+    for k in list(ss.keys()):
+        if k not in _KEEP_ON_SWITCH:
+            del ss[k]

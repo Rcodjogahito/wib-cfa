@@ -18,10 +18,12 @@ st.set_page_config(
 )
 
 try:
-    from src.auth import CFA_TOPICS, get_current_user, logout, require_auth
+    from src.auth import get_current_user, require_auth
     from src.database import get_db
+    from src.nav import render_sidebar, render_universe_selector
     from src.progress import compute_mastery_map, readiness_score, weak_topics
-    from src.styles import inject_styles, metric_card, render_hero, render_page_header, render_sidebar_brand, render_sidebar_user, render_ticker, render_question, render_explanation, fix_ligature_artifacts
+    from src.styles import inject_styles, metric_card, render_hero, render_page_header, render_ticker, render_question, render_explanation, fix_ligature_artifacts
+    from src.universe import activate_universe, available_universes, config as universe_config, topics, weight_label
 except Exception as _e:
     st.error(f"**Erreur d'import — {type(_e).__name__}:** `{_e}`")
     st.code(_tb.format_exc())
@@ -30,40 +32,30 @@ except Exception as _e:
 inject_styles()
 
 
-# ── Sidebar ───────────────────────────────────────────────────────────────────
-
-def _sidebar():
-    with st.sidebar:
-        render_sidebar_brand()
-        st.divider()
-        if st.session_state.get("user_id"):
-            user = get_current_user()
-            render_sidebar_user(user["username"])
-            st.divider()
-            st.page_link("streamlit_app.py", label="Home", icon="🏠")
-            st.page_link("pages/1_Study.py", label="Study Notes", icon="📖")
-            st.page_link("pages/2_Quiz.py", label="Quiz", icon="🎯")
-            st.page_link("pages/3_Flashcards.py", label="Flashcards", icon="🃏")
-            st.page_link("pages/4_Progress.py", label="Progress", icon="📈")
-            st.page_link("pages/5_Exam_Simulator.py", label="Exam Simulator", icon="⏱️")
-            if st.session_state.get("user_email") == "samto":
-                st.divider()
-                st.page_link("pages/admin.py", label="Admin", icon="🔐")
-            st.divider()
-            if st.button("Sign out", width="stretch"):
-                logout()
-
-
 _authed = require_auth()  # before the sidebar, so a cookie-restored session shows the user menu
-_sidebar()
 
 # ── Auth gate ─────────────────────────────────────────────────────────────────
 
 if not _authed:
+    render_sidebar()
     st.stop()
 
 user = get_current_user()
 db = get_db()
+
+# ── Universe gate: choose a universe after login ──────────────────────────────
+
+_allowed = available_universes()
+if st.session_state.get("universe") not in _allowed:
+    if len(_allowed) == 1:  # a single universe: nothing to choose
+        activate_universe(_allowed[0])
+        st.rerun()
+    render_sidebar()
+    render_universe_selector(db, user)
+    st.stop()
+
+render_sidebar()
+user = get_current_user()  # diagnostic status now reflects the active universe
 
 # Sync diagnostic completion from DB to session_state so returning users
 # don't see the diagnostic again after a WebSocket reconnect
@@ -104,7 +96,7 @@ def _run_diagnostic():
             state["diag_start"] = saved.get("diag_start", time.time())
         else:
             qs: list = []
-            for topic in CFA_TOPICS:
+            for topic in topics():
                 pool = db.get_questions(topic=topic, n=3)
                 qs.extend(pool[:3])
             random.shuffle(qs)
@@ -304,7 +296,7 @@ def _finish_diagnostic(qs, answers):
     for t, v in topic_results.items():
         db.update_progress(user["id"], t, v["correct"], v["total"])
 
-    db.update_user(user["id"], diagnostic_done=1, diagnostic_score=score)
+    db.set_diagnostic_result(user["id"], score)
     st.session_state["diagnostic_done"] = True
     st.session_state["diagnostic_score"] = score
 
@@ -323,14 +315,14 @@ def _finish_diagnostic(qs, answers):
     )
     st.markdown("---")
     st.subheader("Results by topic")
-    for t in CFA_TOPICS:
+    for t in topics():
         pct = domain_scores.get(t, 0)
         st.markdown(f"**{t}**")
         st.progress(pct / 100, text=f"{pct:.0f}%")
 
     # Identify weak topics (< 50%) to guide next steps
     weak_list = sorted(
-        [(t, domain_scores.get(t, 0)) for t in CFA_TOPICS if domain_scores.get(t, 0) < 50],
+        [(t, domain_scores.get(t, 0)) for t in topics() if domain_scores.get(t, 0) < 50],
         key=lambda x: x[1]
     )
     if weak_list:
@@ -349,6 +341,14 @@ def _finish_diagnostic(qs, answers):
     if st.button("Start training →", width="stretch", type="primary"):
         st.switch_page("pages/2_Quiz.py")
 
+
+if db.count_questions() == 0:
+    render_page_header("Home", universe_config()["label"])
+    st.info(
+        "The question bank of this universe is being built. "
+        "Quiz, diagnostic, flashcards and exam simulator will open as soon as it is imported and validated."
+    )
+    st.stop()
 
 if not st.session_state.get("diagnostic_done"):
     render_page_header(
@@ -381,7 +381,7 @@ You only take this once. It cannot be redone (unless you restart from the beginn
 # ── Dashboard ─────────────────────────────────────────────────────────────────
 
 render_ticker()
-render_hero(f"Welcome, {user['first_name']}!")
+render_hero(f"Welcome, {user['first_name']}! · {universe_config()['label']}")
 
 _help_col, _btn_col = st.columns([20, 1])
 with _btn_col:
@@ -594,25 +594,12 @@ st.markdown("---")
 
 st.markdown('<div class="section-header">Detailed progress</div>', unsafe_allow_html=True)
 
-TOPIC_WEIGHTS = {
-    "Ethics & Professional Standards": "15–20%",
-    "Quantitative Methods": "6–9%",
-    "Economics": "6–9%",
-    "Financial Statement Analysis": "11–14%",
-    "Corporate Issuers": "6–9%",
-    "Equity Investments": "11–14%",
-    "Fixed Income": "11–14%",
-    "Derivatives": "5–8%",
-    "Alternative Investments": "7–10%",
-    "Portfolio Management": "8–12%",
-}
-
 col_a, col_b = st.columns(2)
-for i, topic in enumerate(CFA_TOPICS):
+for i, topic in enumerate(topics()):
     pct = mastery[topic]
     col = col_a if i % 2 == 0 else col_b
     with col:
-        label = f"{topic} ({TOPIC_WEIGHTS.get(topic, '')})"
+        label = f"{topic} ({weight_label(topic)})"
         color = "#1B7F4F" if pct >= 70 else ("#C9A84C" if pct >= 50 else "#B52B2B")
         st.markdown(
             f'<div style="margin-bottom:0.3rem;"><b>{label}</b> '
@@ -627,12 +614,7 @@ st.markdown("---")
 
 st.markdown('<div class="section-header">30-day program</div>', unsafe_allow_html=True)
 
-plan = [
-    ("Week 1", "Diagnostic + Ethics, Quant, Economics, FSA"),
-    ("Week 2", "Corporate Issuers, Equity, Fixed Income + review weak areas from W1"),
-    ("Week 3", "Derivatives, Alternatives, Portfolio Mgmt + Mock Partial"),
-    ("Week 4", "Mock Full ×3 + targeted weak area review"),
-]
+plan = universe_config()["study_plan"]
 p1, p2, p3, p4 = st.columns(4)
 for col, (week, desc) in zip([p1, p2, p3, p4], plan):
     col.markdown(

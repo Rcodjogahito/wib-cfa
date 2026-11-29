@@ -9,9 +9,11 @@ from datetime import datetime, timezone
 
 import streamlit as st
 
-from src.auth import CFA_TOPICS, get_current_user, logout, require_auth
+from src.auth import get_current_user, require_auth
 from src.database import get_db
-from src.styles import inject_styles, render_page_header, render_sidebar_brand, render_sidebar_user
+from src.nav import render_sidebar
+from src.universe import require_universe, topics
+from src.styles import inject_styles, render_page_header
 
 st.set_page_config(
     page_title="Flashcards — WIB CFA",
@@ -22,25 +24,12 @@ st.set_page_config(
 inject_styles()
 
 _authed = require_auth()  # before the sidebar, so a cookie-restored session shows the user menu
-with st.sidebar:
-    render_sidebar_brand()
-    st.divider()
-    if st.session_state.get("user_id"):
-        render_sidebar_user(get_current_user()["username"])
-        st.divider()
-    st.page_link("streamlit_app.py", label="Home", icon="🏠")
-    st.page_link("pages/1_Study.py", label="Study Notes", icon="📖")
-    st.page_link("pages/2_Quiz.py", label="Quiz", icon="🎯")
-    st.page_link("pages/3_Flashcards.py", label="Flashcards", icon="🃏")
-    st.page_link("pages/4_Progress.py", label="Progress", icon="📈")
-    st.page_link("pages/5_Exam_Simulator.py", label="Exam Simulator", icon="⏱️")
-    st.divider()
-    if st.session_state.get("user_id"):
-        if st.button("Sign out", width="stretch"):
-            logout()
-
 if not _authed:
+    render_sidebar()
     st.stop()
+
+require_universe()  # restores the last universe after a server restart
+render_sidebar()
 
 user = get_current_user()
 db = get_db()
@@ -106,7 +95,7 @@ def _clear_session():
 
 col1, col2 = st.columns([1, 1])
 with col1:
-    topic_filter = st.selectbox("Topic", ["All"] + CFA_TOPICS, key="fc_topic")
+    topic_filter = st.selectbox("Topic", ["All"] + topics(), key="fc_topic")
 with col2:
     mode = st.selectbox("Mode", ["Leitner mode (adaptive)", "Free review"], key="fc_mode")
 st.caption("Topic/mode changes apply from the next session.")

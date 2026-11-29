@@ -19,6 +19,8 @@ pages/2_Quiz.py           Quiz — immediate bilingual feedback
 pages/3_Flashcards.py     Flashcards — Leitner system
 pages/4_Progress.py       Progress dashboard (reads from Supabase only)
 pages/5_Exam_Simulator.py Mock exam (45Q or 180Q, timed)
+src/universe.py           Universes (classic | 2027): topics, weights, exam counts, activation
+src/nav.py                Shared sidebar + post-login universe selector
 src/auth.py               Cookie session + user helpers
 src/database.py           Supabase/SQLite dual-path ORM
 src/styles.py             CSS injection + UI helpers (render_question, metric_card, …)
@@ -27,6 +29,20 @@ src/progress.py           Mastery + readiness score computation
 src/content/questions.py  220+ seeded MCQ questions
 src/content/flashcards.py Seeded flashcard bank
 ```
+
+## Universes (session 69)
+- Two study spaces share one database: `classic` (curriculum 2025-2026, archive) and `2027`
+  (curriculum 2027, hidden = admin only until its bank is validated: `UNIVERSES["2027"]["public"]`).
+- Column `universe` on questions, flashcards, user_attempts, user_sessions, user_progress
+  (default 'classic'); table `user_universes` (diagnostic + last_opened_at for non-classic universes;
+  the classic diagnostic stays in `users`). Migration: `supabase/migrations/20261129200000_add_universes.sql`.
+- Every `Database` method takes `universe=None` -> active universe of the session (`current_universe()`).
+  Never query questions/progress/sessions without the universe filter.
+- Topics, weights, exam counts: ONLY in `src/universe.py` (never hard-code them in pages);
+  `validate_config()` runs at import and in tests.
+- Inner pages call `require_universe()` then `render_sidebar()`; Home shows the selector when
+  several universes are available. Switching universe clears all universe-scoped session state.
+- Tests: `python -m pytest tests -q` (SQLite only, `WIB_FORCE_SQLITE=1`, never production).
 
 ## Progress persistence — all levels
 

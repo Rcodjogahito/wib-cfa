@@ -22,18 +22,7 @@ import streamlit as st
 from src.database import get_db
 
 
-CFA_TOPICS = [
-    "Ethics & Professional Standards",
-    "Quantitative Methods",
-    "Economics",
-    "Financial Statement Analysis",
-    "Corporate Issuers",
-    "Equity Investments",
-    "Fixed Income",
-    "Derivatives",
-    "Alternative Investments",
-    "Portfolio Management",
-]
+# Topic lists and weights live in src/universe.py (one set per universe).
 
 _COOKIE = "wib_uid"
 _MAX_AGE = 60 * 60 * 24 * 90  # 90 days
@@ -234,9 +223,12 @@ def _render_login_form() -> None:
 
 def logout() -> None:
     uid = st.session_state.get("user_id", "")
-    for key in ["user_id", "user_email", "user_first_name", "user_username",
-                "diagnostic_done", "diagnostic_score"]:
-        st.session_state.pop(key, None)
+    # Drop identity AND everything universe-scoped (active universe, quiz,
+    # diagnostic, flashcards...) so the next login on this browser starts clean.
+    _keep = {"_browser_uid", "_ka", "wib_cookie_bridge"}
+    for key in list(st.session_state.keys()):
+        if key not in _keep:
+            del st.session_state[key]
     if uid:
         st.session_state["_logged_out_uid"] = uid
     st.rerun()

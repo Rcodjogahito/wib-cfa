@@ -9,40 +9,29 @@ import time
 import streamlit as st
 
 from src.adaptive import get_weighted_questions
-from src.auth import CFA_TOPICS, get_current_user, logout, require_auth
+from src.auth import get_current_user, require_auth
 from src.database import get_db
-from src.styles import inject_styles, render_page_header, render_sidebar_brand, render_sidebar_user, render_question, render_explanation, question_first_line, fix_ligature_artifacts
+from src.nav import render_sidebar
+from src.universe import require_universe, topics
+from src.styles import inject_styles, render_page_header, render_question, render_explanation, question_first_line, fix_ligature_artifacts
 
 st.set_page_config(page_title="Quiz — WIB CFA", page_icon="🎯", layout="wide", initial_sidebar_state="collapsed")
 inject_styles()
 
 _authed = require_auth()  # before the sidebar, so a cookie-restored session shows the user menu
-with st.sidebar:
-    render_sidebar_brand()
-    st.divider()
-    if st.session_state.get("user_id"):
-        render_sidebar_user(get_current_user()["username"])
-        st.divider()
-    st.page_link("streamlit_app.py", label="Home", icon="🏠")
-    st.page_link("pages/1_Study.py", label="Study Notes", icon="📖")
-    st.page_link("pages/2_Quiz.py", label="Quiz", icon="🎯")
-    st.page_link("pages/3_Flashcards.py", label="Flashcards", icon="🃏")
-    st.page_link("pages/4_Progress.py", label="Progress", icon="📈")
-    st.page_link("pages/5_Exam_Simulator.py", label="Exam Simulator", icon="⏱️")
-    st.divider()
-    if st.session_state.get("user_id"):
-        if st.button("Sign out", width="stretch"):
-            logout()
-
 if not _authed:
+    render_sidebar()
     st.stop()
+
+require_universe()  # restores the last universe after a server restart
+render_sidebar()
 
 user = get_current_user()
 db = get_db()
 
 render_page_header(
     "Quiz",
-    "Adaptive practice — 7,249 questions",
+    f"Adaptive practice — {db.count_questions():,} questions",
     help_text="""
 **Adaptive Quiz**
 
@@ -67,6 +56,11 @@ Results and progress are saved automatically after each session.
 )
 
 # ── Quiz configuration ────────────────────────────────────────────────────────
+
+if db.count_questions() == 0:
+    st.info("The question bank of this universe is being built. "
+            "This page opens as soon as it is imported and validated.")
+    st.stop()
 
 state = st.session_state
 
@@ -123,7 +117,7 @@ if not state["quiz_active"]:
             st.rerun()
         st.markdown("---")
 
-    topic_options = ["All (Adaptive)"] + CFA_TOPICS
+    topic_options = ["All (Adaptive)"] + topics()
     _preselect = state.pop("quiz_preselect_topic", None)
     _default_idx = topic_options.index(_preselect) if _preselect in topic_options else 0
 

@@ -9,9 +9,11 @@ st.set_page_config(page_title="WIB Admin", page_icon="📊", layout="wide", init
 import pandas as pd
 from datetime import datetime
 
-from src.auth import get_current_user, logout, require_auth
+from src.auth import get_current_user, require_auth
 from src.database import get_db
-from src.styles import inject_styles, metric_card, render_page_header, render_sidebar_brand, render_sidebar_user
+from src.nav import render_sidebar
+from src.styles import inject_styles, metric_card, render_page_header
+from src.universe import UNIVERSES
 
 inject_styles()
 
@@ -30,22 +32,7 @@ db = get_db()
 
 # ── Sidebar ───────────────────────────────────────────────────────────────────
 
-with st.sidebar:
-    render_sidebar_brand()
-    st.divider()
-    render_sidebar_user(user["username"])
-    st.divider()
-    st.page_link("streamlit_app.py", label="Home", icon="🏠")
-    st.page_link("pages/1_Study.py", label="Study Notes", icon="📖")
-    st.page_link("pages/2_Quiz.py", label="Quiz", icon="🎯")
-    st.page_link("pages/3_Flashcards.py", label="Flashcards", icon="🃏")
-    st.page_link("pages/4_Progress.py", label="Progress", icon="📈")
-    st.page_link("pages/5_Exam_Simulator.py", label="Exam Simulator", icon="⏱️")
-    st.divider()
-    st.page_link("pages/admin.py", label="Admin", icon="🔐")
-    st.divider()
-    if st.button("Sign out", width="stretch"):
-        logout()
+render_sidebar()
 
 # ── Content ───────────────────────────────────────────────────────────────────
 
@@ -84,6 +71,10 @@ try:
     for i, (src, cnt) in enumerate(sorted(by_src.items()), start=1):
         if i < len(src_cols):
             src_cols[i].markdown(metric_card(f"{cnt:,}", src), unsafe_allow_html=True)
+    by_uv = q_stats.get("by_universe", {})
+    st.caption("By universe: " + " · ".join(
+        f"{UNIVERSES[k]['label']} = {by_uv.get(k, 0):,}" for k in UNIVERSES
+    ))
 except Exception:
     st.info("Question stats unavailable.")
 

@@ -13,6 +13,13 @@ from typing import Optional, List, Dict
 
 import streamlit as st
 
+from src.universe import current_universe, topics as _universe_topics
+
+
+def _u(universe: Optional[str]) -> str:
+    """Resolve the universe of a call: explicit value, else the session's active one."""
+    return universe or current_universe()
+
 
 # ── Connection helpers ────────────────────────────────────────────────────────
 
@@ -23,6 +30,8 @@ def _get_supabase_client():
     back to the anon key. Anon key can SELECT and INSERT but RLS silently blocks
     DELETE, causing clear_diagnostic_progress / save_leitner_ids cleanup to fail.
     """
+    if os.environ.get("WIB_FORCE_SQLITE") == "1":  # local tests: never touch production
+        return None
     try:
         url = st.secrets.get("supabase", {}).get("SUPABASE_URL") or os.environ.get("SUPABASE_URL")
         key = (
@@ -40,6 +49,8 @@ def _get_supabase_client():
 
 
 def _sqlite_path() -> str:
+    if os.environ.get("WIB_SQLITE_PATH"):  # tests run on a throwaway copy
+        return os.environ["WIB_SQLITE_PATH"]
     base = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
     return os.path.join(base, "wib_cfa.db")
 
@@ -80,7 +91,8 @@ def init_sqlite():
             correct_answer TEXT NOT NULL,
             explanation_en TEXT,
             explanation_fr TEXT,
-            source TEXT DEFAULT 'WIB Internal'
+            source TEXT DEFAULT 'WIB Internal',
+            universe TEXT NOT NULL DEFAULT 'classic'
         );
 
         CREATE TABLE IF NOT EXISTS flashcards (
@@ -90,7 +102,8 @@ def init_sqlite():
             definition_en TEXT NOT NULL,
             definition_fr TEXT,
             example_en TEXT,
-            formula TEXT
+            formula TEXT,
+            universe TEXT NOT NULL DEFAULT 'classic'
         );
 
         CREATE TABLE IF NOT EXISTS user_attempts (
@@ -101,7 +114,8 @@ def init_sqlite():
             is_correct INTEGER,
             time_spent_sec INTEGER,
             session_type TEXT,
-            attempted_at TEXT DEFAULT CURRENT_TIMESTAMP
+            attempted_at TEXT DEFAULT CURRENT_TIMESTAMP,
+            universe TEXT NOT NULL DEFAULT 'classic'
         );
 
         CREATE TABLE IF NOT EXISTS user_sessions (
@@ -114,7 +128,8 @@ def init_sqlite():
             score_pct REAL,
             duration_sec INTEGER,
             domain_scores_json TEXT,
-            completed_at TEXT DEFAULT CURRENT_TIMESTAMP
+            completed_at TEXT DEFAULT CURRENT_TIMESTAMP,
+            universe TEXT NOT NULL DEFAULT 'classic'
         );
 
         CREATE TABLE IF NOT EXISTS user_progress (
@@ -125,7 +140,8 @@ def init_sqlite():
             total_correct INTEGER DEFAULT 0,
             mastery_pct REAL DEFAULT 0,
             last_attempted TEXT,
-            UNIQUE(user_id, topic)
+            universe TEXT NOT NULL DEFAULT 'classic',
+            UNIQUE(user_id, universe, topic)
         );
 
         CREATE TABLE IF NOT EXISTS user_flashcard_state (
@@ -139,8 +155,20 @@ def init_sqlite():
             updated_at TEXT NOT NULL,
             UNIQUE(user_id, card_id)
         );
+
+        CREATE TABLE IF NOT EXISTS user_universes (
+            id TEXT PRIMARY KEY,
+            user_id TEXT NOT NULL,
+            universe TEXT NOT NULL,
+            diagnostic_done INTEGER NOT NULL DEFAULT 0,
+            diagnostic_score REAL,
+            last_opened_at TEXT,
+            created_at TEXT DEFAULT CURRENT_TIMESTAMP,
+            UNIQUE(user_id, universe)
+        );
     """)
     conn.commit()
+    _migrate_sqlite_universes(conn)
 
     # Seed questions if empty
     cur.execute("SELECT COUNT(*) FROM questions")
@@ -153,6 +181,40 @@ def init_sqlite():
         _seed_flashcards(conn)
 
     conn.close()
+
+
+def _migrate_sqlite_universes(conn: sqlite3.Connection) -> None:
+    """Bring a pre-universe local database to the current schema (idempotent)."""
+    cur = conn.cursor()
+    for table in ("questions", "flashcards", "user_attempts", "user_sessions", "user_progress"):
+        cols = [r[1] for r in cur.execute(f"PRAGMA table_info({table})").fetchall()]
+        if "universe" not in cols:
+            cur.execute(f"ALTER TABLE {table} ADD COLUMN universe TEXT NOT NULL DEFAULT 'classic'")
+    # user_progress: UNIQUE(user_id, topic) -> UNIQUE(user_id, universe, topic)
+    ddl = cur.execute(
+        "SELECT sql FROM sqlite_master WHERE type='table' AND name='user_progress'"
+    ).fetchone()[0]
+    if "UNIQUE(user_id, universe, topic)" not in ddl:
+        cur.executescript("""
+            ALTER TABLE user_progress RENAME TO _user_progress_old;
+            CREATE TABLE user_progress (
+                id TEXT PRIMARY KEY,
+                user_id TEXT,
+                topic TEXT,
+                total_attempted INTEGER DEFAULT 0,
+                total_correct INTEGER DEFAULT 0,
+                mastery_pct REAL DEFAULT 0,
+                last_attempted TEXT,
+                universe TEXT NOT NULL DEFAULT 'classic',
+                UNIQUE(user_id, universe, topic)
+            );
+            INSERT INTO user_progress (id,user_id,topic,total_attempted,total_correct,
+                                       mastery_pct,last_attempted,universe)
+                SELECT id,user_id,topic,total_attempted,total_correct,
+                       mastery_pct,last_attempted,universe FROM _user_progress_old;
+            DROP TABLE _user_progress_old;
+        """)
+    conn.commit()
 
 
 def _seed_questions(conn: sqlite3.Connection):
@@ -428,72 +490,176 @@ class Database:
             count_res = self.sb.table("questions").select("id", count="exact").limit(1).execute()
             total = count_res.count or 0
             by_source: Dict[str, int] = {}
+            by_universe: Dict[str, int] = {}
             page, page_size = 0, 1000
             while True:
                 rows = (self.sb.table("questions")
-                        .select("source")
+                        .select("source,universe")
                         .range(page * page_size, (page + 1) * page_size - 1)
                         .execute().data or [])
                 for r in rows:
                     s = r.get("source") or "Unknown"
                     by_source[s] = by_source.get(s, 0) + 1
+                    uv = r.get("universe") or "classic"
+                    by_universe[uv] = by_universe.get(uv, 0) + 1
                 if len(rows) < page_size:
                     break
                 page += 1
         else:
             conn = _get_sqlite()
             cur = conn.cursor()
-            cur.execute("SELECT source FROM questions")
-            rows = [{"source": r[0]} for r in cur.fetchall()]
+            cur.execute("SELECT source, universe FROM questions")
+            rows = [{"source": r[0], "universe": r[1]} for r in cur.fetchall()]
             conn.close()
             total = len(rows)
             by_source = {}
+            by_universe = {}
             for r in rows:
                 s = r.get("source") or "Unknown"
                 by_source[s] = by_source.get(s, 0) + 1
-        return {"total": total, "by_source": by_source}
+                uv = r.get("universe") or "classic"
+                by_universe[uv] = by_universe.get(uv, 0) + 1
+        return {"total": total, "by_source": by_source, "by_universe": by_universe}
+
+    def count_questions(self, universe: Optional[str] = None) -> int:
+        """Number of questions in a universe (used to detect an empty bank)."""
+        u = _u(universe)
+        if self.sb:
+            res = (self.sb.table("questions").select("id", count="exact")
+                   .eq("universe", u).limit(1).execute())
+            return res.count or 0
+        conn = _get_sqlite()
+        n = conn.execute("SELECT COUNT(*) FROM questions WHERE universe=?", (u,)).fetchone()[0]
+        conn.close()
+        return n
+
+    # ── Universes (per-user state) ─────────────────────────────────────────
+
+    def get_diagnostic_status(self, user_id: str, universe: Optional[str] = None):
+        """Return (diagnostic_done, diagnostic_score) for a universe.
+
+        classic keeps using users.diagnostic_done / diagnostic_score (unchanged
+        behaviour); other universes use the user_universes table.
+        """
+        u = _u(universe)
+        if u == "classic":
+            user = self.get_user_by_id(user_id) or {}
+            return bool(user.get("diagnostic_done")), user.get("diagnostic_score")
+        row = self._get_universe_row(user_id, u)
+        if not row:
+            return False, None
+        return bool(row.get("diagnostic_done")), row.get("diagnostic_score")
+
+    def set_diagnostic_result(self, user_id: str, score: float,
+                              universe: Optional[str] = None) -> None:
+        u = _u(universe)
+        if u == "classic":
+            self.update_user(user_id, diagnostic_done=1, diagnostic_score=score)
+            return
+        self._upsert_universe_row(user_id, u, {"diagnostic_done": True, "diagnostic_score": score})
+
+    def touch_universe(self, user_id: str, universe: Optional[str] = None) -> None:
+        """Record that the user just opened this universe."""
+        try:
+            self._upsert_universe_row(
+                user_id, _u(universe),
+                {"last_opened_at": datetime.now(timezone.utc).isoformat()},
+            )
+        except Exception as e:  # never block navigation on a bookkeeping write
+            print(f"[WIB] touch_universe error: {e}")
+
+    def get_last_universe(self, user_id: str) -> Optional[str]:
+        try:
+            if self.sb:
+                res = (self.sb.table("user_universes").select("universe,last_opened_at")
+                       .eq("user_id", user_id).order("last_opened_at", desc=True)
+                       .execute())
+                rows = [r for r in (res.data or []) if r.get("last_opened_at")]
+                return rows[0]["universe"] if rows else None
+            conn = _get_sqlite()
+            row = conn.execute(
+                "SELECT universe FROM user_universes WHERE user_id=? AND last_opened_at IS NOT NULL "
+                "ORDER BY last_opened_at DESC LIMIT 1", (user_id,)
+            ).fetchone()
+            conn.close()
+            return row[0] if row else None
+        except Exception as e:
+            print(f"[WIB] get_last_universe error: {e}")
+            return None
+
+    def get_universe_rows(self, user_id: str) -> Dict[str, Dict]:
+        """{universe: row} for the user (selector screen)."""
+        if self.sb:
+            res = self.sb.table("user_universes").select("*").eq("user_id", user_id).execute()
+            return {r["universe"]: r for r in (res.data or [])}
+        conn = _get_sqlite()
+        rows = conn.execute("SELECT * FROM user_universes WHERE user_id=?", (user_id,)).fetchall()
+        conn.close()
+        return {r["universe"]: dict(r) for r in rows}
+
+    def _get_universe_row(self, user_id: str, universe: str) -> Optional[Dict]:
+        return self.get_universe_rows(user_id).get(universe)
+
+    def _upsert_universe_row(self, user_id: str, universe: str, fields: Dict) -> None:
+        existing = self._get_universe_row(user_id, universe)
+        if self.sb:
+            if existing:
+                self.sb.table("user_universes").update(fields).eq("id", existing["id"]).execute()
+            else:
+                self.sb.table("user_universes").insert(
+                    {"id": str(uuid.uuid4()), "user_id": user_id, "universe": universe, **fields}
+                ).execute()
+            return
+        conn = _get_sqlite()
+        vals = {k: (int(v) if isinstance(v, bool) else v) for k, v in fields.items()}
+        if existing:
+            sets = ", ".join(f"{k}=?" for k in vals)
+            conn.execute(f"UPDATE user_universes SET {sets} WHERE id=?", (*vals.values(), existing["id"]))
+        else:
+            cols = ["id", "user_id", "universe", *vals]
+            conn.execute(
+                f"INSERT INTO user_universes ({','.join(cols)}) VALUES ({','.join('?' * len(cols))})",
+                (str(uuid.uuid4()), user_id, universe, *vals.values()),
+            )
+        conn.commit()
+        conn.close()
 
     # ── Questions ──────────────────────────────────────────────────────────
 
-    # All 10 CFA Level 1 topics in canonical order
-    _ALL_TOPICS = [
-        "Quantitative Methods", "Economics", "Portfolio Management",
-        "Corporate Issuers", "Financial Statement Analysis", "Equity Investments",
-        "Fixed Income", "Derivatives", "Alternative Investments",
-        "Ethics & Professional Standards",
-    ]
-
     def get_questions(self, topic: Optional[str] = None,
                       difficulty: Optional[str] = None,
-                      n: Optional[int] = None) -> List[Dict]:
+                      n: Optional[int] = None,
+                      universe: Optional[str] = None) -> List[Dict]:
         import random as _r
+        u = _u(universe)
         if self.sb:
             if topic and topic != "All":
                 fetch_n = max(n * 4, 200) if n else 400
-                q = self.sb.table("questions").select("*").eq("topic", topic)
+                q = self.sb.table("questions").select("*").eq("universe", u).eq("topic", topic)
                 if difficulty and difficulty != "All":
                     q = q.eq("difficulty", difficulty.lower())
                 rand_off = _r.randint(0, 100)
                 data = q.range(rand_off, rand_off + fetch_n - 1).execute().data or []
                 if not data:
-                    q2 = self.sb.table("questions").select("*").eq("topic", topic)
+                    q2 = self.sb.table("questions").select("*").eq("universe", u).eq("topic", topic)
                     if difficulty and difficulty != "All":
                         q2 = q2.eq("difficulty", difficulty.lower())
                     data = q2.range(0, fetch_n - 1).execute().data or []
             else:
                 # Per-topic queries with random offsets — covers the full 7k+ question bank,
                 # not just the first insertion-order batch.
-                per_topic = max(min((n or 30) // len(self._ALL_TOPICS) * 4, 60), 20)
+                all_topics = _universe_topics(u)
+                per_topic = max(min((n or 30) // len(all_topics) * 4, 60), 20)
                 fetch_per = per_topic * 3
                 data = []
-                for t in self._ALL_TOPICS:
+                for t in all_topics:
                     rand_off = _r.randint(0, 100)
-                    _q = self.sb.table("questions").select("*").eq("topic", t)
+                    _q = self.sb.table("questions").select("*").eq("universe", u).eq("topic", t)
                     if difficulty and difficulty != "All":
                         _q = _q.eq("difficulty", difficulty.lower())
                     rows = _q.range(rand_off, rand_off + fetch_per - 1).execute().data or []
                     if not rows:
-                        _q2 = self.sb.table("questions").select("*").eq("topic", t)
+                        _q2 = self.sb.table("questions").select("*").eq("universe", u).eq("topic", t)
                         if difficulty and difficulty != "All":
                             _q2 = _q2.eq("difficulty", difficulty.lower())
                         rows = _q2.range(0, fetch_per - 1).execute().data or []
@@ -501,8 +667,8 @@ class Database:
                     data.extend(rows[:per_topic])
         else:
             conn = _get_sqlite()
-            sql = "SELECT * FROM questions WHERE 1=1"
-            params: list = []
+            sql = "SELECT * FROM questions WHERE universe=?"
+            params: list = [u]
             if topic and topic != "All":
                 sql += " AND topic=?"
                 params.append(topic)
@@ -531,18 +697,26 @@ class Database:
         conn.close()
         return dict(row) if row else None
 
-    def get_questions_by_ids(self, question_ids: List[str]) -> List[Dict]:
-        """Fetch questions by ID list, preserving the given order."""
+    def get_questions_by_ids(self, question_ids: List[str],
+                             universe: Optional[str] = None) -> List[Dict]:
+        """Fetch questions by ID list, preserving the given order.
+
+        Scoped to the universe: an ID from another universe is simply not
+        returned, so a saved quiz/diagnostic can never be restored across universes.
+        """
         if not question_ids:
             return []
+        u = _u(universe)
         if self.sb:
-            res = self.sb.table("questions").select("*").in_("id", question_ids).execute()
+            res = (self.sb.table("questions").select("*")
+                   .eq("universe", u).in_("id", question_ids).execute())
             data = res.data or []
         else:
             conn = _get_sqlite()
             placeholders = ",".join("?" * len(question_ids))
             cur = conn.cursor()
-            cur.execute(f"SELECT * FROM questions WHERE id IN ({placeholders})", question_ids)
+            cur.execute(f"SELECT * FROM questions WHERE universe=? AND id IN ({placeholders})",
+                        [u, *question_ids])
             data = [dict(r) for r in cur.fetchall()]
             conn.close()
         id_to_q = {q["id"]: q for q in data}
@@ -550,18 +724,20 @@ class Database:
 
     # ── Flashcards ─────────────────────────────────────────────────────────
 
-    def get_flashcards(self, topic: Optional[str] = None) -> List[Dict]:
+    def get_flashcards(self, topic: Optional[str] = None,
+                       universe: Optional[str] = None) -> List[Dict]:
+        u = _u(universe)
         if self.sb:
-            q = self.sb.table("flashcards").select("*")
+            q = self.sb.table("flashcards").select("*").eq("universe", u)
             if topic and topic != "All":
                 q = q.eq("topic", topic)
             res = q.execute()
             return res.data or []
         conn = _get_sqlite()
-        sql = "SELECT * FROM flashcards"
-        params: list = []
+        sql = "SELECT * FROM flashcards WHERE universe=?"
+        params: list = [u]
         if topic and topic != "All":
-            sql += " WHERE topic=?"
+            sql += " AND topic=?"
             params.append(topic)
         cur = conn.cursor()
         cur.execute(sql, params)
@@ -572,8 +748,10 @@ class Database:
     # ── Attempts ───────────────────────────────────────────────────────────
 
     def save_attempt(self, user_id: str, question_id: str, selected: str,
-                     is_correct: bool, time_sec: int, session_type: str):
+                     is_correct: bool, time_sec: int, session_type: str,
+                     universe: Optional[str] = None):
         rec = {
+            "universe": _u(universe),
             "id": str(uuid.uuid4()),
             "user_id": user_id,
             "question_id": question_id,
@@ -589,10 +767,10 @@ class Database:
             conn = _get_sqlite()
             conn.execute(
                 """INSERT INTO user_attempts (id,user_id,question_id,selected_answer,
-                   is_correct,time_spent_sec,session_type,attempted_at)
-                   VALUES (?,?,?,?,?,?,?,?)""",
+                   is_correct,time_spent_sec,session_type,attempted_at,universe)
+                   VALUES (?,?,?,?,?,?,?,?,?)""",
                 (rec["id"], user_id, question_id, selected, int(is_correct),
-                 time_sec, session_type, rec["attempted_at"]),
+                 time_sec, session_type, rec["attempted_at"], rec["universe"]),
             )
             conn.commit()
             conn.close()
@@ -601,10 +779,11 @@ class Database:
 
     def save_session(self, user_id: str, session_type: str, topic: str,
                      total: int, correct: int, duration_sec: int,
-                     domain_scores: Dict = None) -> str:
+                     domain_scores: Dict = None, universe: Optional[str] = None) -> str:
         score = round(correct / total * 100, 2) if total else 0
         sid = str(uuid.uuid4())
         rec = {
+            "universe": _u(universe),
             "id": sid,
             "user_id": user_id,
             "session_type": session_type,
@@ -622,19 +801,20 @@ class Database:
             conn = _get_sqlite()
             conn.execute(
                 """INSERT INTO user_sessions (id,user_id,session_type,topic,total_questions,
-                   correct_answers,score_pct,duration_sec,domain_scores_json,completed_at)
-                   VALUES (?,?,?,?,?,?,?,?,?,?)""",
+                   correct_answers,score_pct,duration_sec,domain_scores_json,completed_at,universe)
+                   VALUES (?,?,?,?,?,?,?,?,?,?,?)""",
                 (sid, user_id, session_type, topic, total, correct, score,
-                 duration_sec, rec["domain_scores_json"], rec["completed_at"]),
+                 duration_sec, rec["domain_scores_json"], rec["completed_at"], rec["universe"]),
             )
             conn.commit()
             conn.close()
         return sid
 
-    def get_sessions(self, user_id: str) -> List[Dict]:
+    def get_sessions(self, user_id: str, universe: Optional[str] = None) -> List[Dict]:
+        u = _u(universe)
         if self.sb:
             res = (self.sb.table("user_sessions").select("*")
-                   .eq("user_id", user_id)
+                   .eq("user_id", user_id).eq("universe", u)
                    .neq("session_type", "diag_progress")
                    .neq("session_type", "leitner_state")
                    .neq("session_type", "quiz_progress")
@@ -645,10 +825,10 @@ class Database:
         conn = _get_sqlite()
         cur = conn.cursor()
         cur.execute(
-            "SELECT * FROM user_sessions WHERE user_id=? "
+            "SELECT * FROM user_sessions WHERE user_id=? AND universe=? "
             "AND session_type NOT IN ('diag_progress','leitner_state','quiz_progress','exam_date_pref') "
             "ORDER BY completed_at DESC",
-            (user_id,)
+            (user_id, u)
         )
         data = [dict(r) for r in cur.fetchall()]
         conn.close()
@@ -656,10 +836,12 @@ class Database:
 
     # ── Progress ───────────────────────────────────────────────────────────
 
-    def update_progress(self, user_id: str, topic: str, correct: int, attempted: int):
+    def update_progress(self, user_id: str, topic: str, correct: int, attempted: int,
+                        universe: Optional[str] = None):
+        u = _u(universe)
         if self.sb:
             res = (self.sb.table("user_progress").select("*")
-                   .eq("user_id", user_id).eq("topic", topic).execute())
+                   .eq("user_id", user_id).eq("universe", u).eq("topic", topic).execute())
             now = datetime.now(timezone.utc).isoformat()
             if res.data:
                 row = res.data[0]
@@ -676,7 +858,7 @@ class Database:
                 mastery = round(correct / attempted * 100, 2) if attempted else 0
                 self.sb.table("user_progress").insert({
                     "id": str(uuid.uuid4()),
-                    "user_id": user_id, "topic": topic,
+                    "user_id": user_id, "topic": topic, "universe": u,
                     "total_attempted": attempted, "total_correct": correct,
                     "mastery_pct": mastery, "last_attempted": now,
                 }).execute()
@@ -684,8 +866,8 @@ class Database:
             conn = _get_sqlite()
             cur = conn.cursor()
             cur.execute(
-                "SELECT * FROM user_progress WHERE user_id=? AND topic=?",
-                (user_id, topic)
+                "SELECT * FROM user_progress WHERE user_id=? AND universe=? AND topic=?",
+                (user_id, u, topic)
             )
             row = cur.fetchone()
             now = datetime.now(timezone.utc).isoformat()
@@ -695,39 +877,42 @@ class Database:
                 mastery = round(new_cor / new_att * 100, 2) if new_att else 0
                 conn.execute(
                     """UPDATE user_progress SET total_attempted=?,total_correct=?,
-                       mastery_pct=?,last_attempted=? WHERE user_id=? AND topic=?""",
-                    (new_att, new_cor, mastery, now, user_id, topic),
+                       mastery_pct=?,last_attempted=? WHERE user_id=? AND universe=? AND topic=?""",
+                    (new_att, new_cor, mastery, now, user_id, u, topic),
                 )
             else:
                 mastery = round(correct / attempted * 100, 2) if attempted else 0
                 conn.execute(
                     """INSERT INTO user_progress (id,user_id,topic,total_attempted,
-                       total_correct,mastery_pct,last_attempted)
-                       VALUES (?,?,?,?,?,?,?)""",
-                    (str(uuid.uuid4()), user_id, topic, attempted, correct, mastery, now),
+                       total_correct,mastery_pct,last_attempted,universe)
+                       VALUES (?,?,?,?,?,?,?,?)""",
+                    (str(uuid.uuid4()), user_id, topic, attempted, correct, mastery, now, u),
                 )
             conn.commit()
             conn.close()
 
-    def get_progress(self, user_id: str) -> List[Dict]:
+    def get_progress(self, user_id: str, universe: Optional[str] = None) -> List[Dict]:
+        u = _u(universe)
         if self.sb:
             res = (self.sb.table("user_progress").select("*")
-                   .eq("user_id", user_id).execute())
+                   .eq("user_id", user_id).eq("universe", u).execute())
             return res.data or []
         conn = _get_sqlite()
         cur = conn.cursor()
-        cur.execute("SELECT * FROM user_progress WHERE user_id=?", (user_id,))
+        cur.execute("SELECT * FROM user_progress WHERE user_id=? AND universe=?", (user_id, u))
         data = [dict(r) for r in cur.fetchall()]
         conn.close()
         return data
 
-    def get_wrong_question_ids(self, user_id: str, limit: int = 400) -> List[str]:
+    def get_wrong_question_ids(self, user_id: str, limit: int = 400,
+                               universe: Optional[str] = None) -> List[str]:
         """Return IDs of questions the user has answered incorrectly (most recent first)."""
+        u = _u(universe)
         if self.sb:
             try:
                 res = (self.sb.table("user_attempts")
                        .select("question_id")
-                       .eq("user_id", user_id)
+                       .eq("user_id", user_id).eq("universe", u)
                        .eq("is_correct", False)
                        .order("attempted_at", desc=True)
                        .limit(limit)
@@ -739,9 +924,9 @@ class Database:
         cur = conn.cursor()
         cur.execute(
             """SELECT question_id FROM user_attempts
-               WHERE user_id=? AND is_correct=0
+               WHERE user_id=? AND universe=? AND is_correct=0
                ORDER BY attempted_at DESC LIMIT ?""",
-            (user_id, limit),
+            (user_id, u, limit),
         )
         rows = cur.fetchall()
         conn.close()
@@ -773,6 +958,7 @@ class Database:
                     "id": new_id,
                     "user_id": user_id,
                     "session_type": "diag_progress",
+                    "universe": _u(None),
                     "topic": "progress",
                     "total_questions": len(diag_questions),
                     "correct_answers": len(diag_answers),
@@ -784,21 +970,21 @@ class Database:
                 # DELETE old records only after the new one is safely stored
                 self.sb.table("user_sessions").delete().eq(
                     "user_id", user_id
-                ).eq("session_type", "diag_progress").neq("id", new_id).execute()
+                ).eq("session_type", "diag_progress").eq("universe", _u(None)).neq("id", new_id).execute()
             except Exception as e:
                 print(f"[WIB] save_diagnostic_progress error: {e}")
         else:
             conn = _get_sqlite()
             conn.execute(
-                "DELETE FROM user_sessions WHERE user_id=? AND session_type='diag_progress'",
-                (user_id,),
+                "DELETE FROM user_sessions WHERE user_id=? AND session_type='diag_progress' AND universe=?",
+                (user_id, _u(None)),
             )
             conn.execute(
                 """INSERT INTO user_sessions (id,user_id,session_type,topic,total_questions,
-                   correct_answers,score_pct,duration_sec,domain_scores_json,completed_at)
-                   VALUES (?,?,?,?,?,?,?,?,?,?)""",
+                   correct_answers,score_pct,duration_sec,domain_scores_json,completed_at,universe)
+                   VALUES (?,?,?,?,?,?,?,?,?,?,?)""",
                 (new_id, user_id, "diag_progress", "progress",
-                 len(diag_questions), len(diag_answers), 0, 0, payload, now),
+                 len(diag_questions), len(diag_answers), 0, 0, payload, now, _u(None)),
             )
             conn.commit()
             conn.close()
@@ -818,6 +1004,7 @@ class Database:
                        .select("domain_scores_json")
                        .eq("user_id", user_id)
                        .eq("session_type", "diag_progress")
+                       .eq("universe", _u(None))
                        .order("completed_at", desc=True)
                        .limit(1)
                        .execute())
@@ -831,9 +1018,9 @@ class Database:
             cur = conn.cursor()
             cur.execute(
                 """SELECT domain_scores_json FROM user_sessions
-                   WHERE user_id=? AND session_type='diag_progress'
+                   WHERE user_id=? AND session_type='diag_progress' AND universe=?
                    ORDER BY completed_at DESC LIMIT 1""",
-                (user_id,),
+                (user_id, _u(None)),
             )
             row = cur.fetchone()
             conn.close()
@@ -868,14 +1055,14 @@ class Database:
         if self.sb:
             try:
                 self.sb.table("user_sessions").delete().eq(
-                    "user_id", user_id).eq("session_type", "diag_progress").execute()
+                    "user_id", user_id).eq("session_type", "diag_progress").eq("universe", _u(None)).execute()
             except Exception:
                 pass
         else:
             conn = _get_sqlite()
             conn.execute(
-                "DELETE FROM user_sessions WHERE user_id=? AND session_type='diag_progress'",
-                (user_id,),
+                "DELETE FROM user_sessions WHERE user_id=? AND session_type='diag_progress' AND universe=?",
+                (user_id, _u(None)),
             )
             conn.commit()
             conn.close()
@@ -902,6 +1089,7 @@ class Database:
                     "id": new_id,
                     "user_id": user_id,
                     "session_type": "quiz_progress",
+                    "universe": _u(None),
                     "topic": quiz_topic,
                     "total_questions": len(question_ids),
                     "correct_answers": len(quiz_answers),
@@ -912,21 +1100,21 @@ class Database:
                 }).execute()
                 self.sb.table("user_sessions").delete().eq(
                     "user_id", user_id
-                ).eq("session_type", "quiz_progress").neq("id", new_id).execute()
+                ).eq("session_type", "quiz_progress").eq("universe", _u(None)).neq("id", new_id).execute()
             except Exception as e:
                 print(f"[WIB] save_quiz_progress error: {e}")
         else:
             conn = _get_sqlite()
             conn.execute(
-                "DELETE FROM user_sessions WHERE user_id=? AND session_type='quiz_progress'",
-                (user_id,),
+                "DELETE FROM user_sessions WHERE user_id=? AND session_type='quiz_progress' AND universe=?",
+                (user_id, _u(None)),
             )
             conn.execute(
                 """INSERT INTO user_sessions (id,user_id,session_type,topic,total_questions,
-                   correct_answers,score_pct,duration_sec,domain_scores_json,completed_at)
-                   VALUES (?,?,?,?,?,?,?,?,?,?)""",
+                   correct_answers,score_pct,duration_sec,domain_scores_json,completed_at,universe)
+                   VALUES (?,?,?,?,?,?,?,?,?,?,?)""",
                 (new_id, user_id, "quiz_progress", quiz_topic,
-                 len(question_ids), len(quiz_answers), 0, 0, payload, now),
+                 len(question_ids), len(quiz_answers), 0, 0, payload, now, _u(None)),
             )
             conn.commit()
             conn.close()
@@ -940,6 +1128,7 @@ class Database:
                        .select("domain_scores_json")
                        .eq("user_id", user_id)
                        .eq("session_type", "quiz_progress")
+                       .eq("universe", _u(None))
                        .order("completed_at", desc=True)
                        .limit(1)
                        .execute())
@@ -953,9 +1142,9 @@ class Database:
             cur = conn.cursor()
             cur.execute(
                 """SELECT domain_scores_json FROM user_sessions
-                   WHERE user_id=? AND session_type='quiz_progress'
+                   WHERE user_id=? AND session_type='quiz_progress' AND universe=?
                    ORDER BY completed_at DESC LIMIT 1""",
-                (user_id,),
+                (user_id, _u(None)),
             )
             row = cur.fetchone()
             conn.close()
@@ -983,14 +1172,14 @@ class Database:
         if self.sb:
             try:
                 self.sb.table("user_sessions").delete().eq(
-                    "user_id", user_id).eq("session_type", "quiz_progress").execute()
+                    "user_id", user_id).eq("session_type", "quiz_progress").eq("universe", _u(None)).execute()
             except Exception:
                 pass
         else:
             conn = _get_sqlite()
             conn.execute(
-                "DELETE FROM user_sessions WHERE user_id=? AND session_type='quiz_progress'",
-                (user_id,),
+                "DELETE FROM user_sessions WHERE user_id=? AND session_type='quiz_progress' AND universe=?",
+                (user_id, _u(None)),
             )
             conn.commit()
             conn.close()
@@ -1008,6 +1197,7 @@ class Database:
                     "id": new_id,
                     "user_id": user_id,
                     "session_type": "exam_date_pref",
+                    "universe": _u(None),
                     "topic": "prefs",
                     "total_questions": 0,
                     "correct_answers": 0,
@@ -1018,20 +1208,20 @@ class Database:
                 }).execute()
                 self.sb.table("user_sessions").delete().eq(
                     "user_id", user_id
-                ).eq("session_type", "exam_date_pref").neq("id", new_id).execute()
+                ).eq("session_type", "exam_date_pref").eq("universe", _u(None)).neq("id", new_id).execute()
             except Exception as e:
                 print(f"[WIB] save_exam_date_pref error: {e}")
         else:
             conn = _get_sqlite()
             conn.execute(
-                "DELETE FROM user_sessions WHERE user_id=? AND session_type='exam_date_pref'",
-                (user_id,),
+                "DELETE FROM user_sessions WHERE user_id=? AND session_type='exam_date_pref' AND universe=?",
+                (user_id, _u(None)),
             )
             conn.execute(
                 """INSERT INTO user_sessions (id,user_id,session_type,topic,total_questions,
-                   correct_answers,score_pct,duration_sec,domain_scores_json,completed_at)
-                   VALUES (?,?,?,?,?,?,?,?,?,?)""",
-                (new_id, user_id, "exam_date_pref", "prefs", 0, 0, 0, 0, payload, now),
+                   correct_answers,score_pct,duration_sec,domain_scores_json,completed_at,universe)
+                   VALUES (?,?,?,?,?,?,?,?,?,?,?)""",
+                (new_id, user_id, "exam_date_pref", "prefs", 0, 0, 0, 0, payload, now, _u(None)),
             )
             conn.commit()
             conn.close()
@@ -1045,6 +1235,7 @@ class Database:
                        .select("domain_scores_json")
                        .eq("user_id", user_id)
                        .eq("session_type", "exam_date_pref")
+                       .eq("universe", _u(None))
                        .order("completed_at", desc=True)
                        .limit(1)
                        .execute())
@@ -1057,9 +1248,9 @@ class Database:
             cur = conn.cursor()
             cur.execute(
                 """SELECT domain_scores_json FROM user_sessions
-                   WHERE user_id=? AND session_type='exam_date_pref'
+                   WHERE user_id=? AND session_type='exam_date_pref' AND universe=?
                    ORDER BY completed_at DESC LIMIT 1""",
-                (user_id,),
+                (user_id, _u(None)),
             )
             row = cur.fetchone()
             conn.close()
@@ -1086,6 +1277,7 @@ class Database:
                     "id": new_id,
                     "user_id": user_id,
                     "session_type": "leitner_state",
+                    "universe": _u(None),
                     "topic": "flashcards",
                     "total_questions": len(card_ids),
                     "correct_answers": 0,
@@ -1096,21 +1288,21 @@ class Database:
                 }).execute()
                 self.sb.table("user_sessions").delete().eq(
                     "user_id", user_id
-                ).eq("session_type", "leitner_state").neq("id", new_id).execute()
+                ).eq("session_type", "leitner_state").eq("universe", _u(None)).neq("id", new_id).execute()
             except Exception as e:
                 print(f"[WIB] save_leitner_ids error: {e}")
         else:
             conn = _get_sqlite()
             conn.execute(
-                "DELETE FROM user_sessions WHERE user_id=? AND session_type='leitner_state'",
-                (user_id,),
+                "DELETE FROM user_sessions WHERE user_id=? AND session_type='leitner_state' AND universe=?",
+                (user_id, _u(None)),
             )
             conn.execute(
                 """INSERT INTO user_sessions (id,user_id,session_type,topic,total_questions,
-                   correct_answers,score_pct,duration_sec,domain_scores_json,completed_at)
-                   VALUES (?,?,?,?,?,?,?,?,?,?)""",
+                   correct_answers,score_pct,duration_sec,domain_scores_json,completed_at,universe)
+                   VALUES (?,?,?,?,?,?,?,?,?,?,?)""",
                 (new_id, user_id, "leitner_state", "flashcards",
-                 len(card_ids), 0, 0, 0, payload, now),
+                 len(card_ids), 0, 0, 0, payload, now, _u(None)),
             )
             conn.commit()
             conn.close()
@@ -1124,6 +1316,7 @@ class Database:
                        .select("domain_scores_json")
                        .eq("user_id", user_id)
                        .eq("session_type", "leitner_state")
+                       .eq("universe", _u(None))
                        .order("completed_at", desc=True)
                        .limit(1)
                        .execute())
@@ -1136,9 +1329,9 @@ class Database:
             cur = conn.cursor()
             cur.execute(
                 """SELECT domain_scores_json FROM user_sessions
-                   WHERE user_id=? AND session_type='leitner_state'
+                   WHERE user_id=? AND session_type='leitner_state' AND universe=?
                    ORDER BY completed_at DESC LIMIT 1""",
-                (user_id,),
+                (user_id, _u(None)),
             )
             row = cur.fetchone()
             conn.close()

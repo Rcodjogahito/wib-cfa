@@ -1,0 +1,156 @@
+"""
+End-to-end page runs with Streamlit AppTest, in both universes (SQLite only).
+
+Run:  python -m pytest tests -q
+"""
+
+import os
+import sqlite3
+import uuid
+
+import pytest
+
+os.environ["WIB_FORCE_SQLITE"] = "1"
+
+from streamlit.testing.v1 import AppTest  # noqa: E402
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+PAGES = ["pages/1_Study.py", "pages/2_Quiz.py", "pages/3_Flashcards.py",
+         "pages/4_Progress.py", "pages/5_Exam_Simulator.py"]
+
+
+@pytest.fixture(scope="module")
+def env(tmp_path_factory):
+    path = tmp_path_factory.mktemp("db") / "wib_app.db"
+    os.environ["WIB_SQLITE_PATH"] = str(path)
+    # The browser cookie bridge (components v2) cannot mount outside a browser.
+    import src.auth
+    src.auth._cookie_component = lambda: None
+    from src.database import Database
+    db = Database()
+    from src.universe import topics
+    conn = sqlite3.connect(path)
+    for t in topics("2027"):
+        for i in range(20):
+            conn.execute(
+                "INSERT INTO questions (id,topic,difficulty,question_en,option_a,option_b,option_c,"
+                "correct_answer,explanation_en,universe) VALUES (?,?,?,?,?,?,?,?,?,?)",
+                (str(uuid.uuid4()), t, "medium", f"[2027] {t} question {i}", "a", "b", "c", "A",
+                 "because", "2027"),
+            )
+    conn.commit()
+    conn.close()
+    admin = db.get_or_create_user("samto", "Sam")
+    other = db.get_or_create_user(f"user{uuid.uuid4().hex[:4]}ab", "Other")
+    return db, admin, other
+
+
+def _login(at, user):
+    at.session_state["user_id"] = user["id"]
+    at.session_state["user_email"] = user["email"]
+    at.session_state["user_first_name"] = user["first_name"]
+    at.session_state["user_username"] = user["first_name"]
+    at.session_state["_browser_uid"] = user["id"]  # cookie already in sync
+    return at
+
+
+def _run(path, user, universe=None, **state):
+    # Always start from the entrypoint (page links resolve against it), then switch.
+    at = AppTest.from_file(os.path.join(ROOT, "streamlit_app.py"), default_timeout=60)
+    if path != "streamlit_app.py":
+        at.switch_page(path)
+    _login(at, user)
+    if universe:
+        at.session_state["universe"] = universe
+    for k, v in state.items():
+        at.session_state[k] = v
+    at.run()
+    assert not at.exception, [e.message for e in at.exception]
+    return at
+
+
+def _text(at):
+    parts = [m.value for m in at.markdown] + [i.value for i in at.info] + \
+            [w.value for w in at.warning] + [c.value for c in at.caption]
+    return "\n".join(str(p) for p in parts)
+
+
+def test_non_admin_goes_straight_to_classic(env):
+    _, _, other = env
+    at = _run("streamlit_app.py", other)
+    assert at.session_state["universe"] == "classic"
+    assert not [b for b in at.button if b.key and b.key.startswith("open_universe_")]
+    assert "2027" not in _text(at).replace("2026", "")  # no 2027 card for non-admin
+
+
+def test_admin_sees_selector_with_both_universes(env):
+    _, admin, _ = env
+    at = _run("streamlit_app.py", admin)
+    keys = sorted(b.key for b in at.button if b.key and b.key.startswith("open_universe_"))
+    assert keys == ["open_universe_2027", "open_universe_classic"]
+    assert "ADMIN PREVIEW" in _text(at)
+    at.button(key="open_universe_2027").click().run()
+    assert not at.exception
+    assert at.session_state["universe"] == "2027"
+    txt = _text(at)
+    assert "Initial Diagnostic" in txt or "Welcome" in txt
+
+
+@pytest.mark.parametrize("universe", ["classic", "2027"])
+@pytest.mark.parametrize("page", PAGES)
+def test_every_page_runs_in_both_universes(env, universe, page):
+    _, admin, _ = env
+    at = _run(page, admin, universe=universe)
+    txt = _text(at)
+    if universe == "2027":
+        assert "Equity Investments" not in txt and "Corporate Issuers" not in txt, page
+    else:
+        assert "Corporate Finance" not in txt and "Portfolio Construction" not in txt, page
+
+
+def test_quiz_topic_options_follow_universe(env):
+    _, admin, _ = env
+    at = _run("pages/2_Quiz.py", admin, universe="2027")
+    opts = at.selectbox[0].options
+    assert "Equities" in opts and "Corporate Finance" in opts and "Equity Investments" not in opts
+    at = _run("pages/2_Quiz.py", admin, universe="classic")
+    opts = at.selectbox[0].options
+    assert "Equity Investments" in opts and "Equities" not in opts
+
+
+def test_quiz_in_2027_only_serves_2027_questions(env):
+    _, admin, _ = env
+    at = _run("pages/2_Quiz.py", admin, universe="2027")
+    start = [b for b in at.button if "Start quiz" in str(b.label)][0]
+    start.click().run()
+    assert not at.exception
+    qs = at.session_state["quiz_questions"]
+    assert qs and all(q["universe"] == "2027" for q in qs)
+
+
+def test_exam_counts_follow_universe(env):
+    _, admin, _ = env
+    at = _run("pages/5_Exam_Simulator.py", admin, universe="2027")
+    txt = _text(at)
+    assert "| Equities | 11–14% | 22 (12.2%) | 6 (13.3%) |" in txt
+    at = _run("pages/5_Exam_Simulator.py", admin, universe="classic")
+    txt = _text(at)
+    assert "| Equity Investments | 11–14% | 21 (11.7%) | 5 (11.1%) |" in txt
+    assert "| Ethics & Professional Standards | 15–20% | 27 (15.0%) | 8 (17.8%) |" in txt
+
+
+def test_inner_page_restores_last_universe_after_restart(env):
+    db, admin, _ = env
+    db.touch_universe(admin["id"], "2027")
+    at = _run("pages/4_Progress.py", admin)  # no universe in session (server restart)
+    assert at.session_state["universe"] == "2027"
+
+
+def test_switch_clears_universe_scoped_state(env):
+    _, admin, _ = env
+    at = _run("pages/4_Progress.py", admin, universe="classic",
+              quiz_active=True, quiz_questions=[{"id": "x"}])
+    at.button(key="nav_switch_universe").click().run()
+    assert "quiz_questions" not in at.session_state
+    assert "universe" not in at.session_state
+    assert at.session_state["user_id"] == admin["id"]
