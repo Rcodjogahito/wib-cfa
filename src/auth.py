@@ -143,6 +143,13 @@ def require_auth() -> bool:
 
 
 def _render_login_form() -> None:
+    # TEMP diagnostic (session 68): cookie NAMES received by the server, never values
+    if st.query_params.get("dbg") == "1":
+        try:
+            _names = sorted(dict(st.context.cookies).keys())
+        except Exception as _e:  # pragma: no cover
+            _names = [f"error: {type(_e).__name__}"]
+        st.caption("dbg-cookies: " + (", ".join(_names) or "(none)"))
     # Center in a narrow column for clean form layout on wide screens
     _, col, _ = st.columns([1, 1.1, 1])
 
