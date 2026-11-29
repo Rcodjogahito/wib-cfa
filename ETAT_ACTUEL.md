@@ -1,11 +1,37 @@
 # ETAT ACTUEL — WIB CFA
 > Mis à jour automatiquement à la fin de chaque session Claude Code.
 
-**Date**: 2026-11-29 (session 69 - prise de connaissance du curriculum 2027)  
+**Date**: 2026-11-29 (session 69 - curriculum 2027 + phase 1 univers classic / 2027)  
 **Commit**: voir `git log` (session 68 : 2a17126 → a0f4a1a + doc).  
 **Branch**: master → Streamlit Cloud (auto-deploy) ✅ opérationnelle, vérifiée en direct (Playwright, 2026-11-29)
 
 ---
+
+## Session 69 (suite) - Phase 1 : univers « classic (archive 2026) » et « 2027 » (2026-11-29, commits e5c7839, 8041547, d3adf31)
+
+**Décision de Codjo** : créer un univers « CFA Level 1 - 2027 » à côté de l'existant, renommé « CFA Level 1 - classic (archive 2026) » (option A : le classic reste en archive, il pourra être retiré plus tard). L'univers 2027 est public, mais il reste caché (admin seulement) tant que sa banque n'est pas validée. La banque 2027 contiendra les questions officielles 2027 ET les questions classic encore valides, avec un filtre de source. Exigence : rigueur et fiabilité maximales.
+
+**Base Supabase (migration `supabase/migrations/20261129200000_add_universes.sql`, appliquée en production)**
+- Colonne `universe` ('classic' | '2027', défaut 'classic', CHECK) sur questions, flashcards, user_attempts, user_sessions, user_progress. Unicité de user_progress : (user_id, universe, topic). Index (universe, topic) et (user_id, universe).
+- Nouvelle table `user_universes` (diagnostic + last_opened_at par univers ; le diagnostic classic reste dans `users`). RLS identique aux autres tables.
+- **Non-régression prouvée** : empreinte md5 de chaque table, calculée sur les colonnes d'origine avant et après la migration : les 7 empreintes sont identiques (users 9, questions 7 249, flashcards 57, user_attempts 60, user_sessions 8, user_progress 0, user_flashcard_state 1) et les 7 249 questions sont en 'classic'.
+
+**Code**
+- `src/universe.py` : configuration par univers (topics, poids de readiness, plages officielles, répartition des examens 180/45, plan d'étude). 2027 = poids officiels CFA Institute 2027, noms de topics du curriculum (Ethical and Professional Standards, Corporate Finance, Equities, Derivatives, Portfolio Construction). `validate_config()` tourne à l'import : sommes, totaux 180/45, chaque topic dans sa plage officielle.
+- `src/database.py` : chaque méthode prend `universe=None`, qui vaut par défaut l'univers actif. Les états sauvegardés (quiz, diagnostic, Leitner, date d'examen) ne passent jamais d'un univers à l'autre. `WIB_FORCE_SQLITE` / `WIB_SQLITE_PATH` servent aux tests.
+- `src/nav.py` : barre latérale commune (badge d'univers, bouton « Switch universe ») + écran de choix après connexion (cartes : nombre de questions, readiness, dernière ouverture).
+- Pages : topics, poids et répartition lus dans la config. Garde « banque en construction » quand la banque est vide. La déconnexion efface toute la session.
+- Comportement : l'écran de choix s'affiche après la connexion ou après un rechargement de l'accueil. Les pages internes reprennent le dernier univers ouvert. Un utilisateur qui n'a qu'un univers (tous sauf l'admin, tant que 2027 est caché) entre directement dans le classic.
+
+**Bug de production trouvé et corrigé (8041547, d3adf31)** : sur Streamlit Cloud, les boutons « Open … » ne faisaient rien. Les journaux Supabase montraient un nouvel affichage de l'écran de choix sans aucune activation. Cause : l'écran interroge Supabase pendant environ 1 s, et pendant ce temps le pont de cookie demande un rerun qui interrompt celui du clic, d'où un `if st.button()` perdu. Le défaut était invisible en local, car SQLite répond instantanément. Correctif : boutons d'univers en callbacks `on_click` (exécutés avant le script), activation qui écrit d'abord en base et pose l'univers en dernier. **Leçon** : sur Cloud, tout bouton dont l'action compte doit passer par `on_click`, pas par `if st.button()`.
+
+**Tests** : `python -m pytest tests -q` donne 28 tests, verts en Streamlit 1.51 (local) et 1.67 (version Cloud, venv). Ils couvrent la config, qui fige les valeurs classic d'avant, l'isolation des données, la migration SQLite, l'exécution AppTest de chaque page dans les deux univers, et la survie d'un choix à un rerun interrompu.
+
+**Vérifications** : navigateur local en 1.67, 5 étapes OK. Production après d3adf31 (Playwright, compte admin, 22:00 UTC) : écran de choix, classic (7 249 questions), Switch, 2027 (« bank being built »), puis `user_universes` écrit pour les deux univers à la seconde près. Les empreintes questions/flashcards/users sont toujours identiques après usage réel.
+
+**Restes connus** : lint à 12 alertes (10 antérieures et 2 imports de même style dans admin.py). Lignes « Format / Scoring / Pass rate » collées dans le simulateur d'examen (antérieur).
+
+**Prochaine étape (phase 2)** : import de la banque officielle 2027 depuis les ePub (Quant, Equities, Ethics d'abord), avec double source ePub/PDF, triple vérification de la réponse, errata et traçabilité (volume, LM, page, LOS).
 
 ## Session 69 - Prise de connaissance du curriculum 2027 (2026-11-29)
 
@@ -14,7 +40,7 @@ Codjo est inscrit au CFA L1 de mai 2027. Les supports sont dans `D:\CLAUDE\Proje
 - Quant et Equities ont été réécrits (Equities passe de 8 à 12 LM). Ethics compte 10 LM, un par Standard, et n'a plus de module GIPS. Les autres topics sont inchangés.
 - La banque de 7 249 questions et les poids de l'app (`progress.py`, `streamlit_app.py`, `auth.CFA_TOPICS`) correspondent encore à 2026.
 - 2e passe : les 12 ePub ont été extraits et analysés par programme en entier (1,63 million de mots). Lecture humaine page par page non faite : seuls des extraits ont été lus. Ils contiennent tout le texte des PDF, et en plus 4 919 formules MathML, 1 529 tableaux HTML, le texte alternatif de 807 figures, 382 descriptions détaillées de graphiques, et un balisage des Pre-tests (23), Knowledge Checks (168), Question Sets (230) et Practice Problems. L'ePub est la source à privilégier pour tout import. Les extractions sont dans `CFA L1_2027\_extraction\`.
-- En attente : Codjo doit indiquer le plan des améliorations.
+- Plan validé par Codjo : univers « classic (archive 2026) » + « 2027 » (voir section suivante).
 
 ## Session 68 (partie 3) — Traduction FR des explications, dans l'abonnement (2026-11-29, commit bf97d71)
 
