@@ -1,9 +1,46 @@
 # ETAT ACTUEL — WIB CFA
 > Mis à jour automatiquement à la fin de chaque session Claude Code.
 
-**Date**: 2026-11-29 (session 68 — audit complet de l'application : code, base, parcours utilisateurs, site en direct)  
-**Commit**: voir `git log` (session 68 : 2a17126, 091dd5c, dd76f55 + doc).  
+**Date**: 2026-11-29 (session 68 parties 1 et 2 — audit complet + clôture de tous les points ouverts)  
+**Commit**: voir `git log` (session 68 : 2a17126 → a0f4a1a + doc).  
 **Branch**: master → Streamlit Cloud (auto-deploy) ✅ opérationnelle, vérifiée en direct (Playwright, 2026-11-29)
+
+---
+
+## Session 68 (partie 2) — Clôture des points ouverts (2026-11-29, commits 6090cd7, 0af1fe2, 3f8ba84, 14fd422, a0f4a1a)
+
+**Demande** : "Fais ce qu'il reste à faire".
+
+### 1. 76 explications réparées en base (journal avant/après : `scripts/_session68_formula_fixes_applied.json`, `scripts/_session68_fraction_fixes_applied.json`)
+- **42 exposants aplatis** (regex `\(1\s*[+−-]\s*[^()]{1,20}\)\s?[–−-]?\d{1,3}`) + **34 fractions aplaties** (regex `=\s*=`). Toutes les formules recalculées en Python avant écriture ; les 5 items UWorld contrôlés visuellement sur la page PDF source (`CFA L1. TOUGH QB UWORLD-2000 MCQs\…`).
+- Défauts plus graves trouvés dans ces lots :
+  - **Explications d'une autre question** : `94c55786` et `babab75d` (UWorld, explication D4 = 1,23 € collée ; `babab75d` était associé à la mauvaise page dans `_fullbank_manifest.json`, vraie page = 6.08 p.70, Q66) ; préfixes parasites sur `adfe7d3b`, `0903ddd0`, `4d2c7f6f`, `cb65d0b3`, `7a751f2b`, `8e06a9f6`, `8a0cf671`, `31ac782a`.
+  - **Chiffres faux** : `d425b11a` (coût du crédit fournisseur 18,0 % -> 28,2 %, conclusion inchangée) ; `26fc8459` ("$34.16" -> $23.51).
+  - **Incomplets** : `cb65d0b3` (calcul manquant), `d6a4b2ef` (justification de la dilution manquante), `d19764fc` (tableau de calcul reconstruit depuis le PDF).
+  - **Tableaux d'énoncé** reconstruits : `354dd497` (tableau X/Y/Z absent, repris du PDF), `31ac782a`, `290941e1`, `b2ed1b54` (données aplaties en une ligne).
+  - **Topics** : `0903ddd0` Ethics -> Portfolio Management ; `26fc8459`, `230a2514` Ethics -> Fixed Income.
+- Re-scan des deux motifs : 0 résultat. `audit_questions.py` : 7 249/7 249 complètes.
+
+### 2. Connexion persistante : n'avait jamais fonctionné en production (corrigé, vérifié en direct)
+- **Cause 1 (racine)** : Streamlit Community Cloud ne transmet **aucun cookie** à l'app. Diagnostic temporaire (`?dbg=1`, noms seulement, retiré depuis) : `st.context.cookies` vide alors que le navigateur détenait `wib_uid`. La restauration côté serveur ne pouvait donc jamais marcher sur Cloud (elle marchait en local, ce qui masquait le problème).
+- **Cause 2** : le cookie était écrit juste avant `st.rerun()` ; course avec le navigateur, écriture perdue environ 1 fois sur 2.
+- **Correctif** (`src/auth.py`) : pont `st.components.v2` (`_cookie_bridge`, composant `wib_cookie_bridge`) dont le JavaScript s'exécute dans la page de l'app, écrit/efface `wib_uid` sur demande et renvoie sa valeur à Python via `setStateValue` ; `_sync_cookie()` est appelé une fois par run dans `require_auth()`. Écritures faites depuis un run complet. Composant ré-enregistré à chaque run (sur Streamlit < 1.67 le registre peut être réinitialisé alors que le module reste en cache : "Component 'wib_cookie_bridge' is not registered"). `st.context.cookies` conservé en repli.
+- **Cause 3 (préexistante)** : la barre latérale était construite avant `require_auth()` ; après restauration elle s'affichait vide jusqu'au premier clic. `_authed = require_auth()` est désormais appelé avant la sidebar dans les 6 pages.
+- **Keepalive** : le fragment `run_every=60` n'était rendu qu'au premier run ; un fragment non rendu lors d'un rerun disparaît (vérifié : 4 ticks en 8 s avant un clic, 0 après). Rendu désormais à chaque run (vérifié : 5 ticks après le clic).
+- **Vérifié en production** (Playwright, après rebuild) : connexion → cookie posé → rechargement : connecté → accès direct aux 6 pages : 0 exception → Sign out : cookie effacé → rechargement : formulaire.
+- **Règle** : tester la persistance en local avec la lecture serveur des cookies désactivée, sinon le local masque le comportement de Cloud.
+
+### 3. Migration des API Streamlit dépréciées
+- `use_container_width=True` -> `width="stretch"` (69 appels) ; `st.components.v1.html` -> `st.iframe` via `run_js()` dans `src/styles.py` (repli sur l'ancien appel si `st.iframe` absent). `st.iframe` refuse `height=0` : `height=1` + règle CSS `:has(> iframe[title="st.iframe"])` qui sort ces iframes du flux (sinon 150 px de vide par iframe en haut de page).
+- Pin : `streamlit>=1.56.0,<2.0.0`. 1.56 = première version où les Components v2 fonctionnent (1.51 et 1.55 : `bad argument type for built-in operation`). Parcours AppTest validés sous 1.56, 1.60 et 1.67. 0 avertissement de dépréciation sous 1.67.
+- Tests : AppTest (Quiz, Mock, Flashcards, Diagnostic, pages) ; navigateur réel sur serveur local 1.67 : connexion, rechargement, navigation directe, déconnexion, rechargement (2/2 OK), 6 pages sans exception. Note : `cta1.page_link` dans Progress fait échouer AppTest (artefact d'AppTest, page OK en navigateur).
+
+### 4. Nettoyages
+- Lint : 0 avertissement pyflakes (imports inutilisés, f-string, variable `_HIDDEN` inutilisée ; le filtre des 4 types de sessions techniques était bien appliqué).
+- `audit_questions.py` : seuil 50 -> 15 caractères ; données en prose après "the following …:" non signalées comme tableau manquant.
+
+### Reste ouvert
+- `explanation_fr` vide sur les 7 249 questions (l'app affiche l'anglais seul). Traduction possible en lot via l'API Batch si souhaité (décision et budget à valider).
 
 ---
 
@@ -30,7 +67,7 @@
 3. **17 explications corrigées en base** (formules aplaties par l'extraction PDF, toutes recalculées en Python, clés de réponse confirmées) : 7936fcb2, 0fd3d92d, 9acc997a, f3da2f17, aad1adf9, 68f5ca29, b75952fa, a4057259, 09314aa8, e29cb581, 0b07060b, a0874710, 96de616b, 9310c6d4, 08fa386e ; `9b9142c1` (Kevin_Mock, explication tronquée + topic Ethics→Fixed Income) ; `0260fe73` (préfixe parasite d'une autre question retiré).
 4. Déploiement : même symptôme qu'en juillet (Streamlit Cloud garde l'ancien `src/styles.py` en mémoire après un push de code seul). Cache bust `pytz>=2026.1.post0` (commit dd76f55) ; vérifié en direct après rebuild : « No effect » affiché au lieu de « No eect ». **Règle confirmée : toute modification d'un module `src/` exige un bump de requirements.txt pour être prise en compte.**
 
-### Reste à faire (proposé, non lancé)
+### Reste à faire (proposé, non lancé) — ✅ traité en partie 2 ci-dessus
 - **42 explications** avec exposants/fractions aplatis (Kaplan 33, UWorld 6, Extra_QB 3), ex. `(1 + 0.0225)4`, `d543f847` (fraction déstructurée). Détection : regex `\(1\s*[+−-]\s*[^()]{1,20}\)\s?[–−-]?\d{1,3}` sur `explanation_en`. À reconstruire question par question avec recalcul.
 - Migration `use_container_width`→`width="stretch"` et `components.v1.html`→`st.iframe` (à tester en navigateur, le cookie d'auth en dépend), puis relever le pin.
 - `explanation_fr` vide sur les 7 249 questions (l'app gère le cas, affichage EN seul).
