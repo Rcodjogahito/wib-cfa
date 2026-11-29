@@ -11,40 +11,43 @@ import streamlit.components.v1 as _components
 
 # ── Ligature artifact fix (PDF import data issue) ─────────────────────────────
 
-_LIGA_FIXES = {
-    # 'fl' ligature glyph had no Unicode mapping in pdfplumber → stored as ""
-    # Restore known CFA finance vocabulary affected by the missing fl sequence
-    'Deation': 'Deflation',       'deation': 'deflation',
-    'Ination': 'Inflation',       'ination': 'inflation',
-    'Stagation': 'Stagflation',   'stagation': 'stagflation',
-    'Reation': 'Reflation',       'reation': 'reflation',
-    'Disination': 'Disinflation', 'disination': 'disinflation',
-    'Hyperination': 'Hyperinflation', 'hyperination': 'hyperinflation',
-    # cash flow compounds
-    'cash ow': 'cash flow',       'Cash ow': 'Cash flow',
-    'cashow': 'cashflow',         'Cashow': 'Cashflow',
-    'outow': 'outflow',           'Outow': 'Outflow',
-    'inow': 'inflow',             'Inow': 'Inflow',
-    'overow': 'overflow',         'Overow': 'Overflow',
-    'underow': 'underflow',       'Underow': 'Underflow',
-    'workow': 'workflow',         'Workow': 'Workflow',
-    # floating-rate finance
-    'oating-rate': 'floating-rate', 'Oating-rate': 'Floating-rate',
-    'oating rate': 'floating rate', 'Oating rate': 'Floating rate',
-    'oating exchange': 'floating exchange', 'Oating exchange': 'Floating exchange',
-    'oor': 'floor',               'Oor': 'Floor',
-    # fl at start of word — only unambiguous cases
-    'uctuat': 'fluctuat',         'Uctuat': 'Fluctuat',
-    'uctuati': 'fluctuati',
-}
+def _liga_case(template: str):
+    """Replacement callback that keeps the capitalisation of the matched word."""
+    def _repl(m: "re.Match") -> str:
+        out = m.expand(template)
+        return out[0].upper() + out[1:] if m.group(0)[0].isupper() else out
+    return _repl
+
+
+# PDF extraction dropped the fl / ff / ffi ligature glyphs ("inflation" stored as
+# "ination", "effect" as "eect"). Every rule is anchored on word boundaries: a
+# plain substring replace corrupted legitimate words ("combination" became
+# "combinflation", "poor" became "pfloor", "floating" became "flfloating").
+_LIGA_RULES = [(re.compile(p, re.IGNORECASE), _liga_case(r)) for p, r in [
+    # fl
+    (r"\b(de|in|stag|re|disin|hyperin)ation(ary|s)?\b", r"\1flation\2"),
+    (r"\b(cash) ?ow(s|ing)?\b", r"\1 flow\2"),
+    (r"\b(out|in|over|under|work)ow(s|ing)?\b", r"\1flow\2"),
+    (r"\boat(ing|ed|s)?\b", r"float\1"),
+    (r"\boor(s)?\b", r"floor\1"),
+    (r"\buctuat(e|es|ed|ing|ion|ions)\b", r"fluctuat\1"),
+    # ff / ffi
+    (r"\be(ect|ects|ected|ective|ectively|ectiveness)\b", r"eff\1"),
+    (r"\ba(ect|ects|ected|ecting)\b", r"aff\1"),
+    (r"\bdi(erent|erence|erences|erential|erentiate|erentiated|erentiation|ers|ered)\b", r"diff\1"),
+    (r"\bo(er|ers|ered|ering|set|sets|setting)\b", r"off\1"),
+    (r"\bo(ce|cer|cers|cial|cially)\b", r"offi\1"),
+    (r"\b(in)?e(cient|ciency|ciently)\b", r"\1effi\2"),
+    (r"\b(in)?su(cient|ciently|ciency)\b", r"\1suffi\2"),
+]]
+
 
 def fix_ligature_artifacts(text: str) -> str:
-    """Replace broken fl-ligature sequences caused by PDF glyph extraction gaps."""
+    """Restore words whose fl / ff / ffi ligature was lost at PDF extraction."""
     if not text:
         return text
-    for broken, correct in _LIGA_FIXES.items():
-        if broken in text:
-            text = text.replace(broken, correct)
+    for pattern, repl in _LIGA_RULES:
+        text = pattern.sub(repl, text)
     return text
 
 
@@ -95,7 +98,7 @@ def render_explanation(parts: list) -> None:
 
 def question_first_line(question_text: str, max_chars: int = 120) -> str:
     """Return only the first prose line of a question for compact displays."""
-    first = question_text.split('\n')[0].strip()
+    first = fix_ligature_artifacts(question_text).split('\n')[0].strip()
     return (first[:max_chars] + "…") if len(first) > max_chars else first
 
 
