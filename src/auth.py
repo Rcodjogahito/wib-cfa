@@ -109,9 +109,9 @@ def _keepalive_fragment() -> None:
 
 
 def _start_keepalive() -> None:
-    if not st.session_state.get("_ka_started"):
-        st.session_state["_ka_started"] = True
-        _keepalive_fragment()
+    # Must be called on every full run: a run_every fragment that is not
+    # rendered during a rerun is removed and stops ticking (verified on 1.67).
+    _keepalive_fragment()
 
 
 def _sync_cookie_with_session() -> None:
