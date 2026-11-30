@@ -356,6 +356,8 @@ _ANSWER_PATTERNS = [
     r"^\W*([ABC])\s*is the (?:correct|best) (?:answer|response|choice)\b",
     r"^\W*([ABC])\s*is (?:correct|accurate|right)\b",
     r"\bcorrect (?:answer|response|choice)\s*(?:is|:)\s*\(?([ABC])\b",
+    # questions asking for the false statement: "C is the false statement."
+    r"^\W*([ABC])\s*is the (?:false|incorrect|inaccurate) statement\b",
 ]
 
 
@@ -581,9 +583,16 @@ def extract_volume(vol: int) -> dict:
                     cap = next((h for h in fig.iter() if "case-study-title" in cls(h)), None)
                     btitle = text_of(cap) if cap is not None else "Case Study"
                     btype = "case_study"
+                elif ("example" in fcls or "shaded" in fcls) and any(is_options(o) for o in fig.iter(XH + "ol")):
+                    # worked examples / shaded boxes holding official A/B/C questions with solutions
+                    cap = next((h for h in fig.iter() if "title" in cls(h) or "caption" in cls(h)), None)
+                    btitle = text_of(cap) if cap is not None else "Example"
+                    btype = "example"
                 else:
                     continue
-                sec = next((c for c in fig if local(c) == "section"), fig)
+                # container of the questions: the figure itself when the options are its
+                # direct children (shaded boxes), else its first section
+                sec = fig if any(is_options(c) for c in fig) else next((c for c in fig if local(c) == "section"), fig)
                 conv = Converter(vol, zf, os.path.dirname(rfile))
                 lists = [ol for ol in sec.iter(XH + "ol") if ol.get("type") == "1" or "order" in cls(ol)]
                 lists = [ol for ol in lists if not any(a is not ol and local(a) == "ol" and
@@ -597,8 +606,14 @@ def extract_volume(vol: int) -> dict:
                     for c in sec:
                         if c is lists[0] or lists[0] in c.iterdescendants():
                             break
-                        if isinstance(c.tag, str):
-                            context += conv.block(c)
+                        if not isinstance(c.tag, str):
+                            continue
+                        # other questions of the block (open questions with their own
+                        # solution) are not shared context
+                        if (local(c) == "ol" and ("order" in cls(c) or c.get("type") == "1")) or \
+                                is_solution(c) or any(is_solution(d) for d in c.iterdescendants()):
+                            continue
+                        context += conv.block(c)
                     for ol in lists:
                         for i, li in enumerate(x for x in ol if local(x) == "li"):
                             conv.images, conv.flags = [], set()
@@ -650,7 +665,7 @@ def extract_volume(vol: int) -> dict:
                 if num in sols:
                     issues.append(f"V{vol} LM{lm_no}: duplicate solution number {num}")
                 sc = Converter(vol, zf, os.path.dirname(afile))
-                sols[num] = (tidy(sc.children_md(li)), sc.images)
+                sols[num] = (strip_solution_label(tidy(sc.children_md(li))), sc.images)
             q_items = []
             for li in top_items(qroot):
                 if any(is_options(x) for x in li):
@@ -691,7 +706,7 @@ def extract_volume(vol: int) -> dict:
 
     # stable reference per item
     type_code = {"pre_test": "PT", "knowledge_check": "KC", "question_set": "QS",
-                 "self_assessment": "SA", "practice": "PP", "case_study": "CS"}
+                 "self_assessment": "SA", "practice": "PP", "case_study": "CS", "example": "EX"}
     seen = {}
     for it in items:
         # images actually referenced by this item's own texts

@@ -13,6 +13,11 @@ def load_corrections() -> list:
     return json.load(open(_PATH, encoding="utf-8"))["corrections"]
 
 
+def load_excluded_items() -> dict:
+    """{ref: reason} of items reviewed by hand and kept out of the bank."""
+    return {x["ref"]: x["reason"] for x in json.load(open(_PATH, encoding="utf-8")).get("excluded_items", [])}
+
+
 def load_accepted_findings() -> list:
     """Verification findings reviewed by hand and accepted, with the reason."""
     return json.load(open(_PATH, encoding="utf-8")).get("accepted_findings", [])

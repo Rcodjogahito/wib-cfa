@@ -64,6 +64,7 @@ class PdfIndex:
         raw_pages = [p.get_text() for p in doc]
         self.pages = [self._strip_layout(t) for t in raw_pages]
         self.norm_pages = [norm(t) for t in self.pages]
+        self.joined_cells = "".join(norm(self._strip_layout(t, keep_cells=True)) for t in raw_pages)
         self.joined = ""
         self.offsets = []
         for i, t in enumerate(self.norm_pages):
@@ -112,12 +113,15 @@ class PdfIndex:
                          r"Glossary|How to Use the CFA Program Curriculum|Appendices.*)\s*$", re.I)
 
     @classmethod
-    def _strip_layout(cls, text: str) -> str:
+    def _strip_layout(cls, text: str, keep_cells: bool = False) -> str:
         """Remove page furniture so that text running across pages stays contiguous:
         the copyright footer and the running header / page number block."""
         lines = [ln for ln in text.split("\n") if "For candidate use only" not in ln]
         # bottom furniture of module-opening pages: "1 / L E A R N I N G  M O D U L E / 4"
-        while lines and (re.fullmatch(r"\s*\d{1,3}\s*", lines[-1]) or not lines[-1].strip()
+        # and the bottom margin markers of ordinary pages. A table whose last cell ends
+        # the page loses that cell here: table rows are also searched in `joined_cells`.
+        while lines and ((keep_cells is False and re.fullmatch(r"\s*\d{1,3}\s*", lines[-1]))
+                         or not lines[-1].strip()
                          or re.fullmatch(r"\s*L E A R N I N G\s+M O D U L E\s*", lines[-1])):
             lines.pop()
         # running header = up to 3 title lines ended by the page number alone on its line
@@ -178,6 +182,7 @@ class PdfIndex:
 _PDF_LETTER = [
     r"^(?:solution|answer)*(?:the)?correct(?:response|answer|choice)is(?:choice)?([abc])",
     r"^(?:solution|answer)*(?:choice|answer|option)?([abc])is(?:the)?(?:correct|best)",
+    r"^(?:solution|answer)*([abc])isthe(?:false|incorrect|inaccurate)statement",
 ]
 
 
@@ -188,11 +193,29 @@ def pdf_letter(pdf: PdfIndex, solution_md: str, after: int):
     (searching after the stem); the letter is then read from the PDF text at
     that exact position, so a neighbouring question can never be read instead.
     Returns (letter or None, position or None)."""
-    before_math = re.split(r"⟦|⟪|\{\{IMG:", solution_md, maxsplit=1)[0]
+    parts = re.split(r"⟦.*?⟧|⟪.*?⟫|\{\{IMG:[^}]*\}\}", solution_md, flags=re.S)
+    before_math = parts[0]
     n = norm(plain(before_math))
     head = n[:40]
     if len(head) < 15:
-        return None, None
+        # "B is correct." directly followed by a formula: locate the first long text
+        # after the formula, then read the letter announced just before it in the PDF
+        nxt = next((norm(plain(p)) for p in parts[1:] if len(norm(plain(p))) >= 20), "")
+        if not nxt or len(head) < 6:
+            return None, None
+        pos = pdf.joined.find(nxt[:30], after)
+        if pos < 0:
+            return None, None
+        window = pdf.joined[max(0, pos - 1500): pos]
+        k = window.rfind(head)
+        if k < 0:
+            return None, None
+        seg = window[k: k + 120]
+        for pat in _PDF_LETTER:
+            m = re.match(pat, seg)
+            if m:
+                return m.group(1).upper(), pos
+        return None, pos
     pos = pdf.joined.find(head, after)
     if pos < 0:
         pos = pdf.joined.find(head)
@@ -270,22 +293,35 @@ def verify_volume(vol: int) -> dict:
             in_opt = [L for L, o in zip("ABC", opts) if val and val in norm(plain(o))]
             if in_opt and ans not in in_opt:
                 f.append(f"V: quoted value '{m.group(1).strip()}' is in option {in_opt}, not {ans}")
-        # P: PDF cross-check
-        stem_pos, stem_page, _ = pdf.locate_question(plain(it["stem"]), [plain(o) for o in opts], it["lm"])
+        # P: PDF cross-check, on the source text (errata/typo corrections legitimately
+        # differ from the PDF; PDF-sourced corrections must match it)
+        pi = it if any(c["source"] == "pdf" for c in applied.get(ref, [])) else raw_by_ref[ref]
+        p_opts = pi["options"]
+        stem_pos, stem_page, _ = pdf.locate_question(plain(pi["stem"]), [plain(o) for o in p_opts], it["lm"])
         if stem_pos is None:
             f.append("P: stem not found in PDF")
         # options: searched right after the stem (a short option like "7.49%"
         # is only meaningful in the neighbourhood of its own question)
         if stem_pos is not None:
             zone = pdf.joined[stem_pos: stem_pos + 8000]
-            missing_opts = [L for L, o in zip("ABC", opts)
+            missing_opts = [L for L, o in zip("ABC", p_opts)
                             if norm(plain(o)) and norm(plain(o))[:60] not in zone]
             if missing_opts:
                 f.append(f"P: option(s) {missing_opts} not found after the stem in PDF")
-        sol_found = pdf.find(plain(it["solution"]))[0] is not None
+        sol_found = pdf.find(plain(pi["solution"]))[0] is not None
         if not sol_found:
             f.append("P: solution not found in PDF")
-        pl, _ = pdf_letter(pdf, it["solution"], max(0, (stem_pos or 0)))
+        pl, _ = pdf_letter(pdf, pi["solution"], max(0, (stem_pos or 0)))
+        if pl is None and it["item_type"] == "practice" and it["lm"] in pdf.lm_range:
+            # practice solutions open with their number: "13. C is correct." -> "13ciscorrect"
+            lo, hi = pdf.lm_range[it["lm"]]
+            found = set(m.group(1) for m in re.finditer(
+                rf"(?<!\d){it['number']}(?:thecorrect(?:response|answer)is)?([abc])is(?:the)?correct",
+                pdf.joined[lo:hi]))
+            found |= set(m.group(1) for m in re.finditer(
+                rf"(?<!\d){it['number']}thecorrect(?:response|answer)is([abc])", pdf.joined[lo:hi]))
+            if len(found) == 1:
+                pl = found.pop().upper()
         if pl is None:
             f.append("P: letter not readable at the start of the PDF solution")
         elif pl != ans:
@@ -296,11 +332,11 @@ def verify_volume(vol: int) -> dict:
         corrected_fields = {c["field"] for c in applied.get(ref, [])}
         for field in ("vignette", "stem", "solution", "o0", "o1", "o2"):
             src = raw if field not in corrected_fields else raw  # fidelity of the source text itself
-            text = src[field] if not field.startswith("o") else src["options"][int(field[1])]
+            text = src[field] if not field.startswith("o") else (src["options"][int(field[1])] if int(field[1]) < len(src["options"]) else "")
             if field in corrected_fields and any(c["source"] == "pdf" for c in applied[ref]):
                 text = it[field]   # PDF-sourced correction: the corrected text must match the PDF
             for seg in re.split(r"⟦.*?⟧|⟪.*?⟫|\{\{IMG:[^}]*\}\}", text, flags=re.S):
-                for part in re.split(r"\n\s*\|.*", plain(seg)):   # table rows checked cell-free below
+                for part in re.split(r"\n\s*\|.*|\n\s*\n", plain(seg)):   # per paragraph; table rows below
                     n = norm(part)
                     if len(n) >= 25 and n not in pdf.joined:
                         # locate the first divergence for the report
@@ -332,12 +368,12 @@ def verify_volume(vol: int) -> dict:
                 if has_math:  # formulas break the PDF text layer: check plain cells one by one
                     for c in kept:
                         n = norm(plain(c))
-                        if "⟦" not in c and "⟪" not in c and len(n) >= 4 and n not in pdf.joined:
+                        if "⟦" not in c and "⟪" not in c and len(n) >= 4 and n not in pdf.joined and n not in pdf.joined_cells:
                             f.append(f"R: {field} table cell not found in PDF: {c[:80]}")
                     continue
                 n_full = norm(plain(" ".join(cells)))
                 n = norm(plain(" ".join(kept)))
-                if len(n) >= 6 and n not in pdf.joined and n_full not in pdf.joined:
+                if len(n) >= 6 and not any(x in j for x in (n, n_full) for j in (pdf.joined, pdf.joined_cells)):
                     f.append(f"R: {field} table row not found in PDF: {line[:100]}")
         page_idx = stem_page
         # K: math
@@ -379,8 +415,9 @@ def verify_volume(vol: int) -> dict:
             break
         results[k.split("|")[0]]["findings"].append(f"K: KaTeX error in {k.split('|')[1]}: {e}")
 
-    from corrections import load_accepted_findings
+    from corrections import load_accepted_findings, load_excluded_items
     accepted = load_accepted_findings()
+    excluded = load_excluded_items()
     for ref, r in results.items():
         acc = [a for a in accepted if a["ref"] == ref]
         r["accepted"] = [f for f in r["findings"] if any(f.startswith(a["check"]) for a in acc)]
@@ -388,6 +425,9 @@ def verify_volume(vol: int) -> dict:
         if r["accepted"]:
             r["accepted_reason"] = [a["reason"] for a in acc]
         r["status"] = "ok" if not r["findings"] else "review"
+        if ref in excluded:
+            r["status"] = "excluded"
+            r["excluded_reason"] = excluded[ref]
     out = {"volume": vol, "n_items": len(items), "n_math": len(math_segments), "results": results}
     json.dump(out, open(os.path.join(OUT_DIR, f"verify_V{vol}.json"), "w", encoding="utf-8"),
               ensure_ascii=False, indent=1)

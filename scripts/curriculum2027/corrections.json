@@ -24,6 +24,142 @@
       "new": "A is incorrect: Monte Carlo simulation allows for flexibility",
       "source": "typo",
       "reason": "Source typo (same in ePub and PDF): B is the correct response, and this paragraph refutes option A ('offers the ability to adjust assumptions'); the next paragraph refutes C."
+    },
+    {
+      "ref": "V02-LM02-EX-006",
+      "field": "solution",
+      "old": "A is correct. When the economy starts to recover, sales of inventories can outpace production, which results in low inventory–sales ratios. Companies then need to accumulate more inventories to restore the ratio to normal level. C is incorrect because in the early stages of a recovery, inventories are likely to fall as sales increase faster than production.",
+      "new": "A is correct. Inventory-sales ratios are low at the end of the Recovery phase, when sales can outpace production. As the economy enters Expansion and production rises rapidly, companies accumulate inventories to restore the ratio to a normal level.",
+      "source": "errata",
+      "reason": "Official errata 9 Mar 2026 (Economics LM2, 2.04, PDF page 64, Example 2 Question 2): solution replaced. Still old in ePub and PDF."
+    },
+    {
+      "ref": "V02-LM03-QS-018",
+      "field": "option_a",
+      "old": "An increase in the budget deficit is always expansionary.",
+      "new": "An increase in the budget deficit is usually expansionary.",
+      "source": "errata",
+      "reason": "Official errata 15 Jan 2026 (Economics LM3, 3.05, PDF page 102, Question 4): 'always' -> 'usually'; with 'always' the keyed answer A would be wrong."
+    },
+    {
+      "ref": "V03-LM04-SA-002",
+      "field": "solution",
+      "old": "This action increases the issuer’s cash conversion cycle.",
+      "new": "This action decreases the issuer’s cash conversion cycle.",
+      "source": "errata",
+      "reason": "Official errata 2 Feb 2026 (Corporate Finance LM4, 4.01, PDF pages 98-99, Question 2)."
+    },
+    {
+      "ref": "V04-LM02-KC-002",
+      "field": "solution",
+      "old": "600,00/",
+      "new": "600,000/",
+      "source": "errata",
+      "reason": "Official errata 22 June 2026 (FSA LM2, 2.03, PDF pages 51-52): GBP600,00 -> GBP600,000."
+    },
+    {
+      "ref": "V06-LM01-SA-001",
+      "field": "solution",
+      "old": "0.06 × 100 = 60/4 = 15 four times per year.",
+      "new": "(0.06 × 100)/4 = 1.5, four times per year.",
+      "source": "errata",
+      "reason": "Official errata 1 Apr 2026 (Fixed Income LM1, 1.01, PDF page 4, Question 1)."
+    },
+    {
+      "ref": "V06-LM08-QS-002",
+      "field": "solution",
+      "old": "(-0.005+0.0025)",
+      "new": "(-0.005+0.025)",
+      "source": "errata",
+      "reason": "Official errata 24 June 2026 (Fixed Income LM8, 8.02, PDF page 196, Question 4): Euribor -0.50% plus 250 bp = -0.005 + 0.025."
+    },
+    {
+      "ref": "V06-LM10-PP-007",
+      "field": "option_b",
+      "old": "2.8386 years.",
+      "new": "2.8220 years.",
+      "source": "errata",
+      "reason": "Official errata 25 Aug 2026 (Fixed Income LM10, Practice Problems, PDF page 263, Question 7): option B; the solution table computes an annualized MacDur of 2.8220."
+    },
+    {
+      "ref": "V06-LM10-PP-002",
+      "field": "solution",
+      "old": "*PV*(0.054,2,6.40,100,0)",
+      "new": "*PV*(0.074,2,6.40,100,0)",
+      "source": "errata",
+      "reason": "Official errata 21 Apr 2026 (Fixed Income LM10, Solutions, PDF page 264, Question 2)."
+    },
+    {
+      "ref": "V06-LM12-PP-001",
+      "field": "stem",
+      "old": "For a 50 bps increase",
+      "new": "For a 5 bps increase",
+      "source": "errata",
+      "reason": "Official errata 21 Apr 2026 (Fixed Income LM12, Practice Problems, PDF page 316, Question 1)."
+    },
+    {
+      "ref": "V06-LM12-PP-001",
+      "field": "solution",
+      "old": "{\\left( 0.005 \\right)}^{2}",
+      "new": "{\\left( 0.0005 \\right)}^{2}",
+      "source": "errata",
+      "reason": "Official errata 21 Apr 2026 (Fixed Income LM12, Solutions, PDF page 318, Question 1): (0.0005)^2; 0.000376/0.000025 = 15.04 matches the keyed answer."
+    },
+    {
+      "ref": "V06-LM13-QS-002",
+      "field": "solution",
+      "old": "in non-statistical models",
+      "new": "in statistical models",
+      "source": "errata",
+      "reason": "Official errata 26 Aug 2026 (Fixed Income LM13, 13.05, PDF page 340, Question 1 Solution)."
+    },
+    {
+      "ref": "V08-LM02-PP-007",
+      "field": "stem",
+      "old": "before fees. Assume performance fees and management fees are calculated independently. The net",
+      "new": "before fees. The net",
+      "source": "errata",
+      "reason": "Official errata 9 July 2026 (Alternative Investments LM2, Practice Problems, PDF page 60, Question 7): sentence removed from the question."
+    },
+    {
+      "ref": "V08-LM02-PP-007",
+      "field": "solution",
+      "old": "Because the ending gross value of the fund of $642 million exceeds the high-water mark of $610 million, the hedge fund",
+      "new": "Because the ending gross value of the fund of $642 × 0.98 = $629.16 million exceeds the high-water mark of $610 million and the hurdle rate of $583.1 × 1.04 = $606.4 million, the hedge fund",
+      "source": "errata",
+      "reason": "Official errata 9 July 2026 (Alternative Investments LM2, Solutions, PDF page 63, Question 7)."
+    },
+    {
+      "ref": "V08-LM02-PP-007",
+      "field": "solution",
+      "old": "(1 – 0.02) × $624 = $6.2916 Million",
+      "new": "(1 – 0.02) × $642 = $629.16 Million",
+      "source": "errata",
+      "reason": "Official errata 9 July 2026 (Alternative Investments LM2, Solutions, PDF page 63, Question 7): the ePub carries a partially updated solution with typos ($624, $6.2916); the errata reads (1-0.02) x $642 = $629.16 Million."
+    },
+    {
+      "ref": "V06-LM17-PP-004",
+      "field": "solution",
+      "old": "not the SPE. C is incorrect because",
+      "new": "not the SPE. B is incorrect because",
+      "source": "typo",
+      "reason": "Typo in ePub and PDF (PDF page 463-464): the second distractor discussed (servicer of the leases) is B; C is the keyed answer."
+    },
+    {
+      "ref": "V07-LM04-PP-001",
+      "field": "solution",
+      "old": "^{\\text{(}\\text{r}}_{\\text{f}\\text{–}\\text{r}}_{\\text{d}\\text{)}\\text{T}}",
+      "new": "^{\\text{(}\\text{r}_{\\text{f}}\\text{–}\\text{r}_{\\text{d}}\\text{)}\\text{T}}",
+      "source": "format",
+      "reason": "Source markup flattens the exponent e^((r_f - r_d)T): the subscripts f and d belong to r inside the exponent. Rewritten as valid LaTeX, same content."
+    },
+    {
+      "ref": "V07-LM04-PP-001",
+      "field": "solution",
+      "old": "^{\\text{(}\\text{r}}_{\\text{USD}\\text{–}\\text{r}}_{\\text{EUR}\\text{)}\\text{T}}",
+      "new": "^{\\text{(}\\text{r}_{\\text{USD}}\\text{–}\\text{r}_{\\text{EUR}}\\text{)}\\text{T}}",
+      "source": "format",
+      "reason": "Same exponent for USD/EUR: e^((r_USD - r_EUR)T)."
     }
   ],
   "accepted_findings": [
@@ -31,6 +167,141 @@
       "ref": "V05-LM08-CS-001",
       "check": "R:",
       "reason": "PDF page 327 drops five rows of the Exhibit 33 balance sheet (Accounts receivable, Inventory, Other current assets, Total current assets, Gross PP&E) and splits the Exhibit 34 'Cash' row across a page break. The ePub table is complete and arithmetically consistent (75+12+5+3=95 current assets; 95-12+30-12+10=123 total assets): the ePub version is kept. Reviewed visually on 2026-11-30."
+    },
+    {
+      "ref": "V02-LM08-EX-001",
+      "check": "P:",
+      "reason": "PDF solution read by hand on 2026-11-30: the PDF keys C, same as the ePub. The automatic reader fails on the layout (letter not at the start of the solution, or solution split by an exhibit/diagram)."
+    },
+    {
+      "ref": "V02-LM08-EX-002",
+      "check": "P:",
+      "reason": "PDF solution read by hand on 2026-11-30: the PDF keys A, same as the ePub. The automatic reader fails on the layout (letter not at the start of the solution, or solution split by an exhibit/diagram)."
+    },
+    {
+      "ref": "V03-LM04-EX-001",
+      "check": "P:",
+      "reason": "PDF solution read by hand on 2026-11-30: the PDF keys B, same as the ePub. The automatic reader fails on the layout (letter not at the start of the solution, or solution split by an exhibit/diagram)."
+    },
+    {
+      "ref": "V06-LM14-QS-004",
+      "check": "P:",
+      "reason": "PDF solution read by hand on 2026-11-30: the PDF keys B, same as the ePub. The automatic reader fails on the layout (letter not at the start of the solution, or solution split by an exhibit/diagram)."
+    },
+    {
+      "ref": "V07-LM01-PP-003",
+      "check": "P:",
+      "reason": "PDF solution read by hand on 2026-11-30: the PDF keys C, same as the ePub. The automatic reader fails on the layout (letter not at the start of the solution, or solution split by an exhibit/diagram)."
+    },
+    {
+      "ref": "V09-LM01-PP-014",
+      "check": "P:",
+      "reason": "PDF solution read by hand on 2026-11-30: the PDF keys A, same as the ePub. The automatic reader fails on the layout (letter not at the start of the solution, or solution split by an exhibit/diagram)."
+    },
+    {
+      "ref": "V09-LM01-PP-017",
+      "check": "P:",
+      "reason": "PDF solution read by hand on 2026-11-30: the PDF keys C, same as the ePub. The automatic reader fails on the layout (letter not at the start of the solution, or solution split by an exhibit/diagram)."
+    },
+    {
+      "ref": "V09-LM01-PP-018",
+      "check": "P:",
+      "reason": "PDF solution read by hand on 2026-11-30: the PDF keys A, same as the ePub. The automatic reader fails on the layout (letter not at the start of the solution, or solution split by an exhibit/diagram)."
+    },
+    {
+      "ref": "V09-LM01-PP-019",
+      "check": "P:",
+      "reason": "PDF solution read by hand on 2026-11-30: the PDF keys B, same as the ePub. The automatic reader fails on the layout (letter not at the start of the solution, or solution split by an exhibit/diagram)."
+    },
+    {
+      "ref": "V02-LM07-EX-011",
+      "check": "T:",
+      "reason": "ePub (newer edition text) reads 'the mainland CNY/USD exchange rate', PDF 'the CNY/USD exchange rate'. Same meaning, no effect on the question; ePub kept."
+    },
+    {
+      "ref": "V02-LM07-EX-012",
+      "check": "T:",
+      "reason": "ePub (newer edition text) reads 'the mainland CNY/USD exchange rate', PDF 'the CNY/USD exchange rate'. Same meaning, no effect on the question; ePub kept."
+    },
+    {
+      "ref": "V02-LM07-EX-013",
+      "check": "T:",
+      "reason": "ePub (newer edition text) reads 'the mainland CNY/USD exchange rate', PDF 'the CNY/USD exchange rate'. Same meaning, no effect on the question; ePub kept."
+    },
+    {
+      "ref": "V02-LM07-EX-014",
+      "check": "T:",
+      "reason": "ePub (newer edition text) reads 'the mainland CNY/USD exchange rate', PDF 'the CNY/USD exchange rate'. Same meaning, no effect on the question; ePub kept."
+    },
+    {
+      "ref": "V02-LM07-EX-015",
+      "check": "T:",
+      "reason": "ePub (newer edition text) reads 'the mainland CNY/USD exchange rate', PDF 'the CNY/USD exchange rate'. Same meaning, no effect on the question; ePub kept."
+    },
+    {
+      "ref": "V02-LM07-EX-016",
+      "check": "T:",
+      "reason": "ePub (newer edition text) reads 'the mainland CNY/USD exchange rate', PDF 'the CNY/USD exchange rate'. Same meaning, no effect on the question; ePub kept."
+    },
+    {
+      "ref": "V04-LM08-EX-001",
+      "check": "T:",
+      "reason": "PDF page 245-246: the solution is split by a page break and footnote 3 ('Lessors are aware of asset obsolescence...') sits in between; the continuation 'is met: The present value of the lease payments...' is on the next page. Text identical."
+    },
+    {
+      "ref": "V07-LM01-PP-003",
+      "check": "T:",
+      "reason": "Diagram question: the PDF text layer reads the diagram labels between stem and solution. Checked visually: same diagram, same answer C."
+    }
+  ],
+  "excluded_items": [
+    {
+      "ref": "V09-LM01-PP-004",
+      "reason": "The two official sources disagree: the ePub keys A ('most convexity') with one explanation, the PDF keys C ('greatest slope coefficient') with another; no errata entry settles it. Excluded rather than arbitrated."
+    },
+    {
+      "ref": "V04-LM02-KC-006",
+      "reason": "The question relies on Exhibits 1 and 2 of the reading, which is not part of the item: unanswerable on its own in the bank."
+    },
+    {
+      "ref": "V04-LM09-QS-014",
+      "reason": "The question relies on Exhibits 16 and 17 of the reading, which is not part of the item: unanswerable on its own in the bank."
+    },
+    {
+      "ref": "V04-LM09-QS-015",
+      "reason": "The question relies on Exhibits 16 and 17 of the reading, which is not part of the item: unanswerable on its own in the bank."
+    },
+    {
+      "ref": "V04-LM11-EX-002",
+      "reason": "The question relies on Example 14 of the reading, which is not part of the item: unanswerable on its own in the bank."
+    },
+    {
+      "ref": "V04-LM12-EX-001",
+      "reason": "The question relies on Example 10 of the reading, which is not part of the item: unanswerable on its own in the bank."
+    },
+    {
+      "ref": "V09-LM05-PP-007",
+      "reason": "The question relies on Exhibit 1 of the reading, which is not part of the item: unanswerable on its own in the bank."
+    },
+    {
+      "ref": "V09-LM04-EX-007",
+      "reason": "The question relies on Example 2 (Gascon case facts) of the reading, which is not part of the item: unanswerable on its own in the bank."
+    },
+    {
+      "ref": "V09-LM04-EX-008",
+      "reason": "The question relies on Example 2 (Gascon case facts) of the reading, which is not part of the item: unanswerable on its own in the bank."
+    },
+    {
+      "ref": "V09-LM04-EX-009",
+      "reason": "The question relies on Example 2 (Gascon case facts) of the reading, which is not part of the item: unanswerable on its own in the bank."
+    },
+    {
+      "ref": "V09-LM04-EX-010",
+      "reason": "The question relies on Example 2 (Gascon case facts) of the reading, which is not part of the item: unanswerable on its own in the bank."
+    },
+    {
+      "ref": "V09-LM04-EX-011",
+      "reason": "The question relies on Example 2 (Gascon case facts) of the reading, which is not part of the item: unanswerable on its own in the bank."
     }
   ]
 }
