@@ -12,7 +12,7 @@ from src.adaptive import get_weighted_questions
 from src.auth import get_current_user, require_auth
 from src.database import get_db
 from src.nav import render_sidebar
-from src.universe import require_universe, topics
+from src.universe import is_official, require_universe, source_options, topics
 from src.styles import inject_styles, render_page_header, render_question, render_explanation, question_first_line, option_label
 
 st.set_page_config(page_title="Quiz — WIB CFA", page_icon="🎯", layout="wide", initial_sidebar_state="collapsed")
@@ -135,15 +135,23 @@ if not state["quiz_active"]:
     with col3:
         n_questions = st.selectbox("Number of questions", [10, 20, 30], index=1)
 
+    source_group = None
+    if source_options():
+        _src_labels = {label: key for key, label in source_options()}
+        _src_choice = st.radio("Questions", list(_src_labels), horizontal=True, key="quiz_source_choice")
+        source_group = _src_labels[_src_choice]
+
     use_timer = st.checkbox("Global timer (1 min 30 s / question)", value=False)
 
     if st.button("Start quiz", width="stretch", type="primary"):
         topic = None if topic_choice == "All (Adaptive)" else topic_choice
 
         if topic_choice == "All (Adaptive)":
-            questions = get_weighted_questions(user["id"], topic=None, n=n_questions, db=db)
+            questions = get_weighted_questions(user["id"], topic=None, n=n_questions, db=db,
+                                               source_group=source_group)
         else:
-            questions = db.get_questions(topic=topic, difficulty=difficulty, n=n_questions)
+            questions = db.get_questions(topic=topic, difficulty=difficulty, n=n_questions,
+                                         source_group=source_group)
 
         if not questions:
             st.error("No questions found with these filters.")
@@ -346,6 +354,8 @@ topic_badge = f'<span class="topic-badge">{q["topic"]}</span>'
 diff = q.get("difficulty", "medium")
 _DIFF_FR = {"easy": "Easy", "medium": "Medium", "hard": "Hard"}
 diff_badge = f'<span class="difficulty-{diff}">{_DIFF_FR.get(diff, diff.capitalize())}</span>'
+if is_official(q):
+    diff_badge = ""   # the official curriculum gives no difficulty level
 source = q.get("source", "")
 src_badge = (
     f'<span style="background:var(--navy-100);color:var(--navy-700);border:1px solid '

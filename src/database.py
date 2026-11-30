@@ -13,12 +13,26 @@ from typing import Optional, List, Dict
 
 import streamlit as st
 
-from src.universe import current_universe, topics as _universe_topics
+from src.universe import UNIVERSES as _UNIVERSES, current_universe, topics as _universe_topics
 
 
 def _u(universe: Optional[str]) -> str:
     """Resolve the universe of a call: explicit value, else the session's active one."""
     return universe or current_universe()
+
+
+# Source of the official curriculum questions (scripts/curriculum2027/load.py)
+OFFICIAL_SOURCE = _UNIVERSES["2027"]["official_source"]
+_ID_CACHE: dict = {}
+_ID_CACHE_TTL = 600
+
+
+def _apply_source_group(q, source_group: Optional[str]):
+    if source_group == "official":
+        return q.eq("source", OFFICIAL_SOURCE)
+    if source_group == "wib":
+        return q.neq("source", OFFICIAL_SOURCE)
+    return q
 
 
 # ── Connection helpers ────────────────────────────────────────────────────────
@@ -655,45 +669,56 @@ class Database:
 
     # ── Questions ──────────────────────────────────────────────────────────
 
+    def _topic_question_ids(self, u: str, topic: str, difficulty: Optional[str],
+                            source_group: Optional[str]) -> List[str]:
+        """Every question id of a topic (Supabase), cached 10 min per filter set.
+
+        Sampling is done on this full id list, so every question of the topic can
+        be drawn (a window read at a random offset only ever reached the first
+        few hundred rows in insertion order)."""
+        import time as _t
+        key = (u, topic, difficulty or "All", source_group or "all")
+        hit = _ID_CACHE.get(key)
+        if hit and _t.time() - hit[0] < _ID_CACHE_TTL:
+            return hit[1]
+        ids: List[str] = []
+        start = 0
+        while True:
+            q = self.sb.table("questions").select("id").eq("universe", u).eq("topic", topic)
+            if difficulty and difficulty != "All":
+                q = q.eq("difficulty", difficulty.lower())
+            q = _apply_source_group(q, source_group)
+            page = q.order("id").range(start, start + 999).execute().data or []
+            ids.extend(r["id"] for r in page)
+            if len(page) < 1000:
+                break
+            start += 1000
+        _ID_CACHE[key] = (_t.time(), ids)
+        return ids
+
     def get_questions(self, topic: Optional[str] = None,
                       difficulty: Optional[str] = None,
                       n: Optional[int] = None,
-                      universe: Optional[str] = None) -> List[Dict]:
+                      universe: Optional[str] = None,
+                      source_group: Optional[str] = None) -> List[Dict]:
+        """Random questions of the universe.
+
+        source_group: None = all sources, "official" = the official curriculum
+        questions of the universe, "wib" = every other source (WIB bank)."""
         import random as _r
         u = _u(universe)
         if self.sb:
             if topic and topic != "All":
-                fetch_n = max(n * 4, 200) if n else 400
-                q = self.sb.table("questions").select("*").eq("universe", u).eq("topic", topic)
-                if difficulty and difficulty != "All":
-                    q = q.eq("difficulty", difficulty.lower())
-                rand_off = _r.randint(0, 100)
-                data = q.range(rand_off, rand_off + fetch_n - 1).execute().data or []
-                if not data:
-                    q2 = self.sb.table("questions").select("*").eq("universe", u).eq("topic", topic)
-                    if difficulty and difficulty != "All":
-                        q2 = q2.eq("difficulty", difficulty.lower())
-                    data = q2.range(0, fetch_n - 1).execute().data or []
+                k = n if n else 400
+                ids = self._topic_question_ids(u, topic, difficulty, source_group)
+                data = self.get_questions_by_ids(_r.sample(ids, min(k, len(ids))), universe=u)
             else:
-                # Per-topic queries with random offsets — covers the full 7k+ question bank,
-                # not just the first insertion-order batch.
                 all_topics = _universe_topics(u)
                 per_topic = max(min((n or 30) // len(all_topics) * 4, 60), 20)
-                fetch_per = per_topic * 3
                 data = []
                 for t in all_topics:
-                    rand_off = _r.randint(0, 100)
-                    _q = self.sb.table("questions").select("*").eq("universe", u).eq("topic", t)
-                    if difficulty and difficulty != "All":
-                        _q = _q.eq("difficulty", difficulty.lower())
-                    rows = _q.range(rand_off, rand_off + fetch_per - 1).execute().data or []
-                    if not rows:
-                        _q2 = self.sb.table("questions").select("*").eq("universe", u).eq("topic", t)
-                        if difficulty and difficulty != "All":
-                            _q2 = _q2.eq("difficulty", difficulty.lower())
-                        rows = _q2.range(0, fetch_per - 1).execute().data or []
-                    _r.shuffle(rows)
-                    data.extend(rows[:per_topic])
+                    ids = self._topic_question_ids(u, t, difficulty, source_group)
+                    data.extend(self.get_questions_by_ids(_r.sample(ids, min(per_topic, len(ids))), universe=u))
         else:
             conn = _get_sqlite()
             sql = "SELECT * FROM questions WHERE universe=?"
@@ -704,6 +729,12 @@ class Database:
             if difficulty and difficulty != "All":
                 sql += " AND difficulty=?"
                 params.append(difficulty.lower())
+            if source_group == "official":
+                sql += " AND source=?"
+                params.append(OFFICIAL_SOURCE)
+            elif source_group == "wib":
+                sql += " AND (source IS NULL OR source<>?)"
+                params.append(OFFICIAL_SOURCE)
             sql += " ORDER BY RANDOM()"
             if n:
                 sql += f" LIMIT {int(n)}"
@@ -737,9 +768,11 @@ class Database:
             return []
         u = _u(universe)
         if self.sb:
-            res = (self.sb.table("questions").select("*")
-                   .eq("universe", u).in_("id", question_ids).execute())
-            data = res.data or []
+            data = []
+            for i in range(0, len(question_ids), 100):   # keeps the request URL short
+                res = (self.sb.table("questions").select("*")
+                       .eq("universe", u).in_("id", question_ids[i:i + 100]).execute())
+                data.extend(res.data or [])
         else:
             conn = _get_sqlite()
             placeholders = ",".join("?" * len(question_ids))

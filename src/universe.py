@@ -131,6 +131,8 @@ UNIVERSES: Dict[str, Dict] = {
                        "rewritten Quant, Equities and Ethics.",
         # Hidden (admin only) until the 2027 bank is imported and validated.
         "public": False,
+        # official curriculum questions carry this source; the others are the WIB bank
+        "official_source": "CFA Institute 2027 Curriculum",
         "topics": _TOPICS_2027,
         # Readiness weights = midpoints of the official 2027 ranges, normalised (sum = 1.00)
         "weights": {
@@ -240,6 +242,23 @@ def config(universe: Optional[str] = None) -> Dict:
 
 def topics(universe: Optional[str] = None) -> List[str]:
     return list(config(universe)["topics"])
+
+
+def official_source(universe: Optional[str] = None) -> Optional[str]:
+    return config(universe).get("official_source")
+
+
+def source_options(universe: Optional[str] = None) -> List[tuple]:
+    """(source_group, label) choices of the question-source filter; empty if the
+    universe has a single source."""
+    if not official_source(universe):
+        return []
+    return [(None, "All sources"), ("official", "Official 2027 curriculum"), ("wib", "WIB bank")]
+
+
+def is_official(q: Dict, universe: Optional[str] = None) -> bool:
+    src = official_source(universe)
+    return bool(src) and q.get("source") == src
 
 
 def weight_label(topic: str, universe: Optional[str] = None) -> str:

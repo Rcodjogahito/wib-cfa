@@ -30,6 +30,7 @@ def get_weighted_questions(
     topic: Optional[str] = None,
     n: int = 20,
     db: Optional[Database] = None,
+    source_group: Optional[str] = None,
 ) -> List[Dict]:
     """
     Return `n` questions weighted by user profile.
@@ -49,10 +50,10 @@ def get_weighted_questions(
 
     if topic and topic != "All":
         pool_size = max(n * 5, 100)
-        pool = db.get_questions(topic=topic, n=pool_size)
+        pool = db.get_questions(topic=topic, n=pool_size, source_group=source_group)
     else:
         pool_size = min(n * 10, 700)
-        pool = db.get_questions(n=pool_size)
+        pool = db.get_questions(n=pool_size, source_group=source_group)
 
     if not pool:
         return []
