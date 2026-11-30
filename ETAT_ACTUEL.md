@@ -1,11 +1,44 @@
 # ETAT ACTUEL — WIB CFA
 > Mis à jour automatiquement à la fin de chaque session Claude Code.
 
-**Date**: 2026-11-29 (session 69 - curriculum 2027 + phase 1 univers classic / 2027)  
+**Date**: 2026-11-30 (session 69 - phases 1 et 2 : univers + banque officielle 2027 Quant/Equities/Ethics)  
 **Commit**: voir `git log` (session 68 : 2a17126 → a0f4a1a + doc).  
 **Branch**: master → Streamlit Cloud (auto-deploy) ✅ opérationnelle, vérifiée en direct (Playwright, 2026-11-29)
 
 ---
+
+## Session 69 (suite 2) - Phase 2 : banque officielle 2027, Quant + Equities + Ethics (2026-11-30, commits 509170d, 73c38c4)
+
+**En production (univers 2027, toujours réservé à l'admin)** : 770 QCM officiels du curriculum 2027, soit Quantitative Methods 337 (11 LM), Equities 323 (12 LM) et Ethical and Professional Standards 110 (10 LM). Source `CFA Institute 2027 Curriculum`. Types : pre_test, knowledge_check, question_set, case_study, practice (+ self_assessment pour les autres volumes). Chaque ligne porte `source_ref` (ex. V01-LM04-PT-001), `module_no`, `module`, `item_type`, `source_page` (page PDF imprimée) et `meta` (LOS du module, bloc, numéro, corrections). Les 7 autres topics restent à importer : le diagnostic 2027 attend que les 10 topics soient présents, et l'accueil affiche l'avancement.
+
+**Pipeline `scripts/curriculum2027/`** (les données restent hors git dans `data/curriculum2027/`, le repo étant PUBLIC) :
+1. `extract.py` : tous les QCM A/B/C des ePub. Rapprochement exact : chaque liste d'options de la source correspond à un item (Quant 202+24+111, Equities 243+11+69, Ethics 52+58). Gère les vignettes « relates to questions X-Y », les Case Studies (y compris imbriqués), les tableaux (grille rowspan/colspan, en-têtes multi-niveaux « Parent / Enfant », fusions verticales répétées), les listes selon leur style (order, a/b/c, I/II, step, simple), les figures et le MathML → LaTeX (`mathml2latex.py` : 4 919/4 919 formules valides KaTeX).
+2. `verify.py`, avec 10 contrôles : S structure, C contradiction, V valeur citée, P recoupement PDF (énoncé + options + lettre lue au début de la solution PDF, localisation contrainte au module), T fidélité texte intégral au PDF, R lignes de tableaux, K KaTeX, M Markdown, X références externes, D doublons. L'index PDF retire pieds de page, en-têtes courants et numéros de bas de page ; la page imprimée est calculée par décalage constant par volume.
+3. `corrections.json` (application stricte, échoue si le texte d'origine a bougé) : V01-LM10-CS-007 (errata officiel du 2 juillet 2026, encore absent de l'ePub et du PDF), V01-LM10-PP-010 (« Exhibit 31 » → « Exhibit 1 », le PDF faisant foi), V01-LM09-PT-006 (coquille source « B is incorrect » → « A is incorrect »). Écart accepté et justifié : V05-LM08-CS-001 (le PDF p.327 perd 5 lignes du bilan, l'ePub est complet et cohérent ; ePub retenu).
+4. `errata_check.py` : les 18 entrées d'errata Quant/Equities/Ethics ont été lues sur les pages rendues en image. 1 seule touche la banque (CS-007, corrigée) ; QS-002 LM8 était déjà corrigée dans l'ePub ; les autres concernent du texte de cours ou des exemples.
+5. `upload_images.py` : bucket Supabase Storage public `curriculum2027` (5 figures). `load.py` : id uuid5 déterministe, upsert, retrait des lignes officielles qui ne sont plus validées, jamais le classic. `audit_app.py` : audit visuel local avec le vrai rendu.
+
+**Résultats** : 770/770 items « ok » sur tous les contrôles. Audit navigateur (Streamlit 1.67) des 33 modules : 770/770 rendus, 1 158 formules, 172 tableaux, 15 figures, 0 erreur KaTeX, 0 image cassée, 0 marqueur ou LaTeX brut, 0 astérisque résiduel. Comparaison visuelle au PDF d'un échantillon (formules complexes, 13 tableaux complexes, vignettes, corrections). Production : 770 lignes identiques champ par champ aux données validées ; empreinte du classic inchangée (f61e9afa…) ; quiz 2027 testé en prod (formules OK dans l'énoncé et les boutons).
+
+**Défauts trouvés et corrigés pendant la phase** (tous attrapés par les contrôles) :
+- solutions mal associées, à cause de listes numérotées imbriquées dans les solutions ;
+- collision crochets / délimiteurs de formule, résolue par des sentinelles ⟦⟧ ⟪⟫ ⟬V⟭ absentes de toute source ;
+- `$\sigma$` dans `\text{}` ;
+- indices consécutifs `$a$$b$` lus comme `$$` ;
+- en-têtes de tableaux multi-niveaux décalés ;
+- italiques avec ponctuation en bordure ;
+- « : » en tête des 352 solutions ;
+- texte d'accessibilité « Extended Description » dans 6 vignettes ;
+- ligne de données balisée en `thead`.
+
+**Rendu (`src/styles.py`)** : mode enrichi activé uniquement par les marqueurs (0 occurrence dans les 7 249 questions classic, donc classic inchangé). Formules KaTeX `$…$` / `$$…$$` (`$` échappé hors formules), images Storage, vignette dans un encadré, `option_label()` pour les boutons.
+
+**Restes / idées** :
+- importer les 7 autres volumes (Economics, Corporate Finance, FSA, Fixed Income, Derivatives, Alternatives, Portfolio Construction) avec le même protocole et l'errata correspondant ;
+- badge « Medium » sans signification pour les questions 2027 (pas de difficulté dans la source) ;
+- énoncé en gras pour les questions sans formule, pas en gras pour celles en mode enrichi (à harmoniser) ;
+- formules multi-lignes (suite de `mtable`) affichées sur une seule ligne ;
+- phases 3 à 5 du plan.
 
 ## Session 69 (suite) - Phase 1 : univers « classic (archive 2026) » et « 2027 » (2026-11-29, commits e5c7839, 8041547, d3adf31)
 
