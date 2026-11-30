@@ -1,9 +1,40 @@
 # ETAT ACTUEL — WIB CFA
 > Mis à jour automatiquement à la fin de chaque session Claude Code.
 
-**Date**: 2026-11-30 (session 69 - phases 1 et 2 : univers + banque officielle 2027 Quant/Equities/Ethics)  
+**Date**: 2026-11-30 (session 69 - phases 1 et 2 : univers + banque officielle 2027, 10 topics sur 10)  
 **Commit**: voir `git log` (session 68 : 2a17126 → a0f4a1a + doc).  
 **Branch**: master → Streamlit Cloud (auto-deploy) ✅ opérationnelle, vérifiée en direct (Playwright, 2026-11-29)
+
+---
+
+## Session 69 (suite 3) - Phase 2 terminée : import des 7 autres topics (2026-11-30, commit d5df19c)
+
+**En production (univers 2027, toujours réservé à l'admin)** : 2 029 QCM officiels, 10 topics sur 10. Alternative Investments 134, Corporate Finance 103, Derivatives 85, Economics 190, Equities 323, Ethical and Professional Standards 110, Financial Statement Analysis 259, Fixed Income 313, Portfolio Construction 175, Quantitative Methods 337. Le diagnostic initial 2027 est donc ouvert : il tire 3 questions par topic, vérifié en prod. Le test a créé un état de diagnostic vide sur le compte admin, que j'ai supprimé.
+
+**Errata officiels (septembre 2026)** : les pages 17 à 38 ont toutes été lues sur rendu image et rapprochées des items via `errata_check2.py`. 14 corrections officielles appliquées : Econ LM2 EX-006 et LM3 QS-018, Corp Fin LM4 SA-002, FSA LM2 KC-002, FI LM1 SA-001, LM8 QS-002, LM10 PP-002 et PP-007, LM12 PP-001 (énoncé et solution), LM13 QS-002, Alts LM2 PP-007 (énoncé et 2 passages de solution). Les autres entrées visent du texte de cours ou des questions ouvertes, absentes de la banque (contrôlé un par un). 3 corrections hors errata : V06-LM17-PP-004 (coquille « C is incorrect » → « B », présente dans l'ePub et le PDF) et V07-LM04-PP-001 (exposant e^((r_f - r_d)T) réécrit en LaTeX valide, 2 formules).
+
+**Exclusions motivées** (`excluded_items`, statut « excluded » avec raison) :
+- V09-LM01-PP-004 : l'ePub donne A, le PDF donne C, et aucun errata ne tranche ;
+- 11 questions qui reposent sur un exhibit ou un exemple absent de l'item (V04 KC-006, QS-014/015, EX-002, EX-001 ; V09 LM4 EX-007 à 011, LM5 PP-007).
+
+Restent hors banque, signalés par le contrôle S : 58 items qui ne sont pas des QCM simples à 3 options (52 hors format, 5 sans lettre, 1 à réponses multiples, 1 sans solution).
+
+**Écarts acceptés** (`accepted_findings`, justifiés) : 9 lettres PDF lues à la main, toutes identiques à l'ePub ; « mainland CNY/USD » (ePub) contre « CNY/USD » (PDF) ; une note de bas de page du PDF qui coupe une solution FSA ; un diagramme de Derivatives.
+
+**Améliorations du pipeline** :
+- extract : les questions ouvertes (avec leur propre solution) ne fuient plus dans la vignette d'un bloc ;
+- verify : le contrôle P se fait sur le texte source (une correction d'errata ne fausse plus le recoupement) ;
+- verify : le contrôle T se fait paragraphe par paragraphe ;
+- verify : les lignes de tableau sont aussi cherchées dans un index PDF qui garde la dernière cellule de chaque page (faux positifs FSA, Corp Fin, FI, Alts).
+- Contrôle de non-régression : V1, V5 et V10 restent à 100 %, sans changement d'extraction.
+
+**Résultats** :
+- Rapprochement exact des listes d'options sur les 10 volumes : 2 029 items « ok » sur tous les contrôles.
+- Audit navigateur (Streamlit 1.67) des 102 modules : 2 029/2 029 rendus, 1 782 formules, 559 tableaux, 29 figures, 0 erreur KaTeX, 0 image cassée, 0 marqueur brut. Les 3 astérisques signalés (h*, renvois de note) sont présents dans le PDF officiel.
+- Production : 2 029 lignes identiques champ par champ aux données validées. Empreinte du classic inchangée avant et après chargement (md5 a96735b1…, 7 249 lignes).
+- 35 tests OK. Aucun fichier `src` modifié (pas de redéploiement nécessaire).
+
+**Prochaines étapes** : phase 3, avec remap des questions classic encore valides vers 2027 et filtre de source. Puis phase 4 (notes, flashcards, formulaire), puis phase 5 (fonctions module/LOS, examens blancs 2027, ouverture publique après accord de Codjo). Points de finition toujours ouverts : badge « Medium », gras de l'énoncé, formules multi-lignes.
 
 ---
 
@@ -34,7 +65,7 @@
 **Rendu (`src/styles.py`)** : mode enrichi activé uniquement par les marqueurs (0 occurrence dans les 7 249 questions classic, donc classic inchangé). Formules KaTeX `$…$` / `$$…$$` (`$` échappé hors formules), images Storage, vignette dans un encadré, `option_label()` pour les boutons.
 
 **Restes / idées** :
-- importer les 7 autres volumes (Economics, Corporate Finance, FSA, Fixed Income, Derivatives, Alternatives, Portfolio Construction) avec le même protocole et l'errata correspondant ;
+- (fait en suite 3) import des 7 autres volumes ;
 - badge « Medium » sans signification pour les questions 2027 (pas de difficulté dans la source) ;
 - énoncé en gras pour les questions sans formule, pas en gras pour celles en mode enrichi (à harmoniser) ;
 - formules multi-lignes (suite de `mtable`) affichées sur une seule ligne ;
