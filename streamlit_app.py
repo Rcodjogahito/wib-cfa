@@ -351,7 +351,18 @@ if db.count_questions() == 0:
     )
     st.stop()
 
-if not st.session_state.get("diagnostic_done"):
+_missing_topics = [] if st.session_state.get("diagnostic_done") else db.topics_without_questions()
+if not st.session_state.get("diagnostic_done") and _missing_topics:
+    # Partial bank (import in progress): a diagnostic on a subset of topics would give a
+    # misleading baseline, so it waits until every topic has questions.
+    _n_topics = len(topics())
+    st.info(
+        f"The initial diagnostic opens once all {_n_topics} topics are imported "
+        f"({_n_topics - len(_missing_topics)}/{_n_topics} available so far). "
+        f"Quiz and flashcards already work on the imported topics."
+    )
+
+if not st.session_state.get("diagnostic_done") and not _missing_topics:
     render_page_header(
         "Initial Diagnostic",
         "30 questions · 3 per topic · ~20 minutes",

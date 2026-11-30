@@ -533,6 +533,23 @@ class Database:
                 by_universe[uv] = by_universe.get(uv, 0) + 1
         return {"total": total, "by_source": by_source, "by_universe": by_universe}
 
+    def topics_without_questions(self, universe: Optional[str] = None) -> List[str]:
+        """Topics of the universe that have no question yet (partial import)."""
+        u = _u(universe)
+        missing = []
+        for t in _universe_topics(u):
+            if self.sb:
+                n = (self.sb.table("questions").select("id", count="exact")
+                     .eq("universe", u).eq("topic", t).limit(1).execute().count or 0)
+            else:
+                conn = _get_sqlite()
+                n = conn.execute("SELECT COUNT(*) FROM questions WHERE universe=? AND topic=?",
+                                 (u, t)).fetchone()[0]
+                conn.close()
+            if not n:
+                missing.append(t)
+        return missing
+
     def count_questions(self, universe: Optional[str] = None) -> int:
         """Number of questions in a universe (used to detect an empty bank)."""
         u = _u(universe)

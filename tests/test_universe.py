@@ -229,3 +229,14 @@ def test_migration_of_pre_universe_sqlite(tmp_path, monkeypatch):
     ddl = conn.execute("SELECT sql FROM sqlite_master WHERE name='user_progress'").fetchone()[0]
     assert "UNIQUE(user_id, universe, topic)" in ddl
     conn.close()
+
+
+def test_topics_without_questions(db, tmp_path):
+    assert db.topics_without_questions("2027") == []
+    path = os.environ["WIB_SQLITE_PATH"]
+    conn = sqlite3.connect(path)
+    conn.execute("DELETE FROM questions WHERE universe='2027' AND topic IN ('Equities','Derivatives')")
+    conn.commit()
+    conn.close()
+    assert db.topics_without_questions("2027") == ["Equities", "Derivatives"]
+    assert db.topics_without_questions("classic") == []
