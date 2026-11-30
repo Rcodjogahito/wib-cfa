@@ -104,6 +104,13 @@ def build_rows(require_complete: bool = True, reviewed_only: bool = True) -> tup
             else:
                 decisions[d["id"]] = ("keep", r["topic_2027"], r["lm"],
                                       {"tier": "R", "review": r["reason"], "confidence": r["confidence"]})
+        elif d["id"] in review:   # auto-accepted item reviewed one by one (batches 17+)
+            r = review[d["id"]]
+            if not r["include"]:
+                decisions[d["id"]] = ("excluded", None, None, None)
+            else:
+                decisions[d["id"]] = ("keep", r["topic_2027"], r["lm"],
+                                      {"tier": d["tier"], "review": r["reason"], "confidence": r["confidence"]})
         else:
             a = audit.get(d["id"])
             if a is not None and not a["include"]:
@@ -141,12 +148,14 @@ def build_rows(require_complete: bool = True, reviewed_only: bool = True) -> tup
             continue
         if d["id"] not in chosen:
             continue
+        if topic == "Ethical and Professional Standards" and lm is None:
+            lm = 10   # a case involving several Standards (review rule 4)
         s = _stem_key(q["question_en"])
         if _dup_key(q["question_en"], [q["option_a"], q["option_b"], q["option_c"]]) in off_full or \
                 (len(s) > 80 and any(o in s or s in o for o in off_stems)):
             stats["same as an official 2027 question"] += 1
             continue
-        stats[f"kept ({'review' if d['tier'] == 'R' else 'audit'})"] += 1
+        stats[f"kept ({'review' if 'review' in mapping else 'audit'})"] += 1
         meta = {"origin": ORIGIN, "classic_id": q["id"], "classic_topic": q["topic"],
                 "classic_subtopic": q.get("subtopic"), "mapping": mapping}
         title = titles.get((topic, lm)) if lm else None
