@@ -9,7 +9,8 @@ from src.auth import require_auth
 from src.nav import render_sidebar
 from src.universe import current_universe, require_universe, topics
 from src.content.study_notes import STUDY_NOTES
-from src.styles import inject_styles, render_page_header
+from src.database import get_db
+from src.styles import inject_styles, render_page_header, rich_md
 
 st.set_page_config(page_title="Study Notes — WIB CFA", page_icon="📖", layout="wide", initial_sidebar_state="collapsed")
 inject_styles()
@@ -46,6 +47,90 @@ Concise summaries of all 10 CFA Level I topics — your revision reference.
 selected_topic = st.selectbox("Choose a topic", topics(), key="study_topic")
 
 # ── Render notes ──────────────────────────────────────────────────────────────
+
+
+
+@st.cache_data(ttl=600, show_spinner=False)
+def _study_items(topic: str, kind: str, lm=None, universe: str = "2027"):
+    return get_db().get_study_items(topic, kind, lm=lm, universe=universe)
+
+
+@st.cache_data(ttl=600, show_spinner=False)
+def _module_cards(topic: str, lm: int, universe: str = "2027"):
+    return [c for c in get_db().get_flashcards(topic=topic, lm=lm, universe=universe)
+            if "glossary" in str(c.get("meta") or "")]
+
+
+def _formula_block(f) -> None:
+    st.markdown(f"**{f['title']}**")
+    st.markdown(rich_md(f["body_md"]))
+    where = (f.get("meta") or {}).get("where") or []
+    if where:
+        st.markdown(rich_md("\n".join("- " + w for w in where)))
+
+
+def _quiz_cta(topic: str) -> None:
+    st.markdown("---")
+    if st.button(f"🎯  Quiz — {topic}", width="stretch", type="primary"):
+        st.session_state["quiz_preselect_topic"] = topic
+        st.switch_page("pages/2_Quiz.py")
+
+
+if current_universe() == "2027":
+    mods = _study_items(selected_topic, "module")
+    if not mods:
+        st.warning(f"The study material for **{selected_topic}** is being prepared.")
+        st.stop()
+    labels = {m["lm"]: f"LM{m['lm']} · {m['title']}" for m in mods}
+    choice = st.selectbox("Learning module", ["sheet"] + list(labels),
+                          format_func=lambda x: "Formula sheet (all modules)" if x == "sheet" else labels[x],
+                          index=1, key=f"study_lm_{selected_topic}")
+    if choice == "sheet":
+        st.markdown(f'<div class="section-header">{selected_topic} · formula sheet</div>', unsafe_allow_html=True)
+        forms = _study_items(selected_topic, "formula")
+        if not forms:
+            st.info("The formula sheet of this topic is being prepared, module by module.")
+        for lm in sorted({f["lm"] for f in forms}):
+            with st.expander(labels.get(lm, f"LM{lm}"), expanded=False):
+                for f in [x for x in forms if x["lm"] == lm]:
+                    _formula_block(f)
+        _quiz_cta(selected_topic)
+        st.stop()
+
+    mod = next(m for m in mods if m["lm"] == choice)
+    meta = mod.get("meta") or {}
+    st.markdown(f'<div class="section-header">{labels[choice]}</div>', unsafe_allow_html=True)
+    notes = _study_items(selected_topic, "note", lm=choice)
+    forms = _study_items(selected_topic, "formula", lm=choice)
+    cards = _module_cards(selected_topic, choice)
+    t_note, t_form, t_gloss, t_los = st.tabs(["Notes", f"Formulas ({len(forms)})",
+                                             f"Key terms ({len(cards)})", "LOS"])
+    with t_note:
+        if notes:
+            st.markdown(rich_md(notes[0]["body_md"]))
+        else:
+            st.info("The study note of this module is being written and verified. "
+                    "The LOS and the key terms are already available.")
+    with t_form:
+        if forms:
+            for f in forms:
+                _formula_block(f)
+        elif notes:
+            st.info("This module has no formula to learn.")
+        else:
+            st.info("The formula sheet of this module is being prepared.")
+    with t_gloss:
+        for c in sorted(cards, key=lambda c: c["concept_en"].lower()):
+            st.markdown(f"**{c['concept_en']}**: " + rich_md(c["definition_en"]))
+        st.caption("Definitions from the official 2027 curriculum glossary.")
+    with t_los:
+        for sec in meta.get("sections") or []:
+            if sec.get("los"):
+                st.markdown(f"**{sec['title']}**")
+                for los in sec["los"]:
+                    st.markdown(f"- {los}")
+    _quiz_cta(selected_topic)
+    st.stop()
 
 note = STUDY_NOTES.get(selected_topic) if current_universe() == "classic" else None
 

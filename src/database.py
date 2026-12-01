@@ -186,6 +186,19 @@ def init_sqlite():
             created_at TEXT DEFAULT CURRENT_TIMESTAMP,
             UNIQUE(user_id, universe)
         );
+
+        CREATE TABLE IF NOT EXISTS study_items (
+            id TEXT PRIMARY KEY,
+            universe TEXT NOT NULL,
+            topic TEXT NOT NULL,
+            lm INTEGER NOT NULL,
+            kind TEXT NOT NULL,
+            position INTEGER NOT NULL DEFAULT 0,
+            title TEXT NOT NULL,
+            body_md TEXT NOT NULL DEFAULT '',
+            meta TEXT,
+            updated_at TEXT DEFAULT CURRENT_TIMESTAMP
+        );
     """)
     conn.commit()
     _migrate_sqlite_universes(conn)
@@ -216,6 +229,11 @@ def _migrate_sqlite_universes(conn: sqlite3.Connection) -> None:
                      ("item_type", "TEXT"), ("source_page", "INTEGER"), ("meta", "TEXT")):
         if col not in qcols:
             cur.execute(f"ALTER TABLE questions ADD COLUMN {col} {typ}")
+    # module-level flashcards (phase 4)
+    fcols = [r[1] for r in cur.execute("PRAGMA table_info(flashcards)").fetchall()]
+    for col, typ in (("lm", "INTEGER"), ("meta", "TEXT")):
+        if col not in fcols:
+            cur.execute(f"ALTER TABLE flashcards ADD COLUMN {col} {typ}")
     # user_progress: UNIQUE(user_id, topic) -> UNIQUE(user_id, universe, topic)
     ddl = cur.execute(
         "SELECT sql FROM sqlite_master WHERE type='table' AND name='user_progress'"
@@ -787,23 +805,73 @@ class Database:
     # ── Flashcards ─────────────────────────────────────────────────────────
 
     def get_flashcards(self, topic: Optional[str] = None,
-                       universe: Optional[str] = None) -> List[Dict]:
+                       universe: Optional[str] = None,
+                       lm: Optional[int] = None) -> List[Dict]:
         u = _u(universe)
         if self.sb:
-            q = self.sb.table("flashcards").select("*").eq("universe", u)
-            if topic and topic != "All":
-                q = q.eq("topic", topic)
-            res = q.execute()
-            return res.data or []
+            rows, start = [], 0
+            while True:   # PostgREST caps a response at 1,000 rows
+                q = self.sb.table("flashcards").select("*").eq("universe", u)
+                if topic and topic != "All":
+                    q = q.eq("topic", topic)
+                if lm is not None:
+                    q = q.eq("lm", lm)
+                page = q.order("id").range(start, start + 999).execute().data or []
+                rows += page
+                if len(page) < 1000:
+                    return rows
+                start += 1000
         conn = _get_sqlite()
         sql = "SELECT * FROM flashcards WHERE universe=?"
         params: list = [u]
         if topic and topic != "All":
             sql += " AND topic=?"
             params.append(topic)
+        if lm is not None:
+            sql += " AND lm=?"
+            params.append(lm)
         cur = conn.cursor()
         cur.execute(sql, params)
         data = [dict(r) for r in cur.fetchall()]
+        conn.close()
+        return data
+
+    # ── Study content (notes, formula sheets: phase 4) ─────────────────────
+
+    def get_study_items(self, topic: str, kind: str, lm: Optional[int] = None,
+                        universe: Optional[str] = None) -> List[Dict]:
+        """Rows of study_items for a topic, ordered by module then position.
+        kind: 'module' (title + LOS), 'note' (Markdown body) or 'formula'."""
+        u = _u(universe)
+        if self.sb:
+            rows, start = [], 0
+            while True:
+                q = (self.sb.table("study_items").select("*").eq("universe", u)
+                     .eq("topic", topic).eq("kind", kind))
+                if lm is not None:
+                    q = q.eq("lm", lm)
+                page = q.order("lm").order("position").range(start, start + 999).execute().data or []
+                rows += page
+                if len(page) < 1000:
+                    return rows
+                start += 1000
+        conn = _get_sqlite()
+        sql = "SELECT * FROM study_items WHERE universe=? AND topic=? AND kind=?"
+        params: list = [u, topic, kind]
+        if lm is not None:
+            sql += " AND lm=?"
+            params.append(lm)
+        cur = conn.cursor()
+        cur.execute(sql + " ORDER BY lm, position", params)
+        data = []
+        for r in cur.fetchall():
+            d = dict(r)
+            if isinstance(d.get("meta"), str):
+                try:
+                    d["meta"] = json.loads(d["meta"])
+                except ValueError:
+                    pass
+            data.append(d)
         conn.close()
         return data
 

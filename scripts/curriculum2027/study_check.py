@@ -1,0 +1,137 @@
+"""
+Mechanical checks of the phase-4 study notes and formula sheets written for one or more LMs.
+
+  python scripts/curriculum2027/study_check.py V01_LM03 [V01_LM04 ...]
+  python scripts/curriculum2027/study_check.py --all
+
+For each LM:
+  notes/<LM>.md        Markdown study note
+  formulas/<LM>.json   [{"name", "formula", "where", "section"}]
+
+Checks (any failure prints ERROR and the exit code is 1):
+  - files exist, JSON parses, required keys, no empty values
+  - every formula string and every "where" string of the formula sheet occurs word for word in the
+    module source (comparison ignores whitespace only)
+  - every display formula ⟪...⟫ of the note, and every inline formula ⟦...⟧ containing "=", occurs
+    word for word in the module source (same comparison)
+  - math delimiters balanced; no em dash outside formulas; no unfinished placeholder
+  - each "## " heading of the note is the title of a section of the module (numbering included)
+  - note length between 3% and 25% of the module text
+"""
+
+from __future__ import annotations
+
+import json
+import os
+import re
+import sys
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from study_extract import STUDY_DIR  # noqa: E402
+
+MATH = re.compile(r"⟦(.*?)⟧|⟪(.*?)⟫", re.S)
+
+
+def squash(s: str) -> str:
+    return re.sub(r"\s+", "", s)
+
+
+def check(lm: str) -> list[str]:
+    errs = []
+    src_path = os.path.join(STUDY_DIR, "lm_md", lm + ".md")
+    if not os.path.exists(src_path):
+        return [f"{lm}: unknown module"]
+    src = open(src_path, encoding="utf-8").read()
+    # formulas corrected by the official errata (checked by the main session against the errata
+    # page) are accepted in their corrected form: study/formula_fixes.json {lm: [{"fixed", "errata"}]}
+    fixes_path = os.path.join(STUDY_DIR, "formula_fixes.json")
+    fixes = json.load(open(fixes_path, encoding="utf-8")).get(lm, []) if os.path.exists(fixes_path) else []
+    ssrc = squash(src) + "\u0000" + "\u0000".join(squash(f["fixed"]) for f in fixes)
+    mods = {m["md_file"][:-3]: m for m in json.load(open(os.path.join(STUDY_DIR, "modules.json"), encoding="utf-8"))}
+    mod = mods[lm]
+    titles = {s["title"] for s in mod["sections"]}
+
+    npath = os.path.join(STUDY_DIR, "notes", lm + ".md")
+    fpath = os.path.join(STUDY_DIR, "formulas", lm + ".json")
+    if not os.path.exists(npath):
+        errs.append(f"{lm}: notes file missing")
+        note = ""
+    else:
+        note = open(npath, encoding="utf-8").read()
+    if not os.path.exists(fpath):
+        errs.append(f"{lm}: formulas file missing")
+        forms = []
+    else:
+        try:
+            forms = json.load(open(fpath, encoding="utf-8"))
+            assert isinstance(forms, list)
+        except Exception as e:  # noqa: BLE001
+            errs.append(f"{lm}: formulas JSON invalid: {e}")
+            forms = []
+
+    # formula sheet
+    seen = set()
+    for i, f in enumerate(forms):
+        tag = f"{lm} formula {i + 1}"
+        for k in ("name", "formula", "where", "section"):
+            if k not in f:
+                errs.append(f"{tag}: key '{k}' missing")
+        if not (f.get("name") or "").strip() or not (f.get("formula") or "").strip():
+            errs.append(f"{tag}: empty name or formula")
+            continue
+        if squash(f["formula"]) not in ssrc:
+            errs.append(f"{tag} ({f['name']}): formula not found word for word in the source: {f['formula'][:120]}")
+        for w in f.get("where") or []:
+            if squash(w) not in ssrc:
+                errs.append(f"{tag} ({f['name']}): 'where' line not found in the source: {w[:120]}")
+        if f.get("section") and f["section"] not in titles:
+            errs.append(f"{tag}: section '{f['section']}' is not a section title of the module")
+        key = squash(f["formula"])
+        if key in seen:
+            errs.append(f"{tag}: duplicate formula")
+        seen.add(key)
+        if "—" in f["name"]:
+            errs.append(f"{tag}: em dash in name")
+
+    if note:
+        if note.count("⟦") != note.count("⟧") or note.count("⟪") != note.count("⟫"):
+            errs.append(f"{lm}: unbalanced math delimiters in the note")
+        for m in MATH.finditer(note):
+            inline, display = m.group(1), m.group(2)
+            body = display if display is not None else inline
+            if display is not None or "=" in body:
+                if squash(body) not in ssrc:
+                    errs.append(f"{lm}: note formula not found word for word in the source: {body[:120]}")
+        prose = MATH.sub("", note)
+        if "—" in prose:
+            n = prose.count("—")
+            errs.append(f"{lm}: {n} em dash(es) in the note prose")
+        if re.search(r"\bTODO\b|\bTBD\b|\[\.\.\.\]|XXX", prose):
+            errs.append(f"{lm}: placeholder left in the note")
+        for h in re.findall(r"^## (.+)$", note, re.M):
+            if h.strip() not in titles:
+                errs.append(f"{lm}: heading '## {h.strip()}' is not a section title of the module")
+        ratio = len(note) / max(1, len(src))
+        if not 0.03 <= ratio <= 0.25:
+            errs.append(f"{lm}: note length {len(note):,} chars = {ratio:.1%} of the module (expected 3-25%)")
+    return errs
+
+
+def main(args):
+    sys.stdout.reconfigure(encoding="utf-8")
+    if args == ["--all"]:
+        args = sorted(f[:-3] for f in os.listdir(os.path.join(STUDY_DIR, "notes")) if f.endswith(".md"))
+    bad = 0
+    for lm in args:
+        errs = check(lm)
+        if errs:
+            bad += 1
+            for e in errs:
+                print("ERROR", e)
+        else:
+            print("OK", lm)
+    sys.exit(1 if bad else 0)
+
+
+if __name__ == "__main__":
+    main(sys.argv[1:])

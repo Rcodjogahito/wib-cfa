@@ -12,8 +12,8 @@ import streamlit as st
 from src.auth import get_current_user, require_auth
 from src.database import get_db
 from src.nav import render_sidebar
-from src.universe import require_universe, topics
-from src.styles import inject_styles, render_page_header
+from src.universe import current_universe, require_universe, topics
+from src.styles import inject_styles, is_rich, render_page_header, rich_md
 
 st.set_page_config(
     page_title="Flashcards — WIB CFA",
@@ -98,12 +98,45 @@ with col1:
     topic_filter = st.selectbox("Topic", ["All"] + topics(), key="fc_topic")
 with col2:
     mode = st.selectbox("Mode", ["Leitner mode (adaptive)", "Free review"], key="fc_mode")
-st.caption("Topic/mode changes apply from the next session.")
+
+# 2027: cards come from the official glossary and the formula sheets, module by module
+lm_filter, kind_filter = None, "All"
+if current_universe() == "2027":
+    col3, col4 = st.columns([1, 1])
+    with col3:
+        if topic_filter != "All":
+            mods = db.get_study_items(topic_filter, "module")
+            labels = {m["lm"]: f"LM{m['lm']} · {m['title']}" for m in mods}
+            lm_filter = st.selectbox("Module", [None] + list(labels),
+                                     format_func=lambda x: "All modules" if x is None else labels[x],
+                                     key="fc_lm")
+    with col4:
+        kind_filter = st.selectbox("Cards", ["All", "Glossary terms", "Formulas"], key="fc_kind")
+st.caption("Filter and mode changes apply from the next session.")
+
+
+def _card_kind(card) -> str:
+    meta = card.get("meta") or {}
+    if isinstance(meta, str):   # SQLite stores JSON as text
+        import json
+        try:
+            meta = json.loads(meta)
+        except ValueError:
+            meta = {}
+    return meta.get("kind", "")
+
+
+def _load_cards():
+    topic_arg = None if topic_filter == "All" else topic_filter
+    cards = db.get_flashcards(topic=topic_arg, lm=lm_filter) or []
+    if kind_filter != "All":
+        want = "glossary" if kind_filter == "Glossary terms" else "formula"
+        cards = [c for c in cards if _card_kind(c) == want]
+    return cards
 
 # Show Leitner stats before starting
 if mode == "Leitner mode (adaptive)" and "fc_cards" not in state:
-    topic_arg = None if topic_filter == "All" else topic_filter
-    all_cards = db.get_flashcards(topic=topic_arg) or []
+    all_cards = _load_cards()
     leitner_states = db.get_leitner_states(user["id"])
     now = datetime.now(timezone.utc)
 
@@ -156,8 +189,7 @@ if st.button("New session", width="stretch", type="secondary"):
 
 if "fc_cards" not in state:
     state["fc_session_start"] = time.time()
-    topic_arg = None if topic_filter == "All" else topic_filter
-    all_cards = db.get_flashcards(topic=topic_arg)
+    all_cards = _load_cards()
     if not all_cards:
         st.warning("No flashcards available.")
         st.stop()
@@ -306,7 +338,36 @@ if mode == "Leitner mode (adaptive)":
 st.markdown(badge_html, unsafe_allow_html=True)
 st.markdown("")
 
-if not flipped:
+rich_card = any(is_rich(card.get(k) or "") for k in ("concept_en", "definition_en", "formula"))
+
+if rich_card:
+    # 2027 curriculum cards: formulas need KaTeX, which raw HTML blocks do not render
+    st.markdown(f'<div class="flashcard-front"><div><div class="concept">'
+                f'{"" if is_rich(card["concept_en"]) else card["concept_en"]}</div></div></div>',
+                unsafe_allow_html=True)
+    if is_rich(card["concept_en"]):
+        st.markdown(rich_md(card["concept_en"]))
+    if flipped:
+        with st.container(border=True):
+            st.markdown(rich_md(card["definition_en"]))
+            if card.get("formula"):
+                st.markdown(rich_md(card["formula"]))
+            if card.get("example_en"):
+                st.caption(rich_md(card["example_en"]))
+    else:
+        fc1, fc2 = st.columns([3, 1])
+        if fc1.button("Reveal", width="stretch"):
+            state["fc_flipped"] = True
+            st.rerun()
+        if fc2.button("Next →", width="stretch"):
+            state["fc_idx"] += 1
+            state["fc_flipped"] = False
+            st.rerun()
+        st.stop()
+
+if rich_card:
+    pass
+elif not flipped:
     st.markdown(
         f'<div class="flashcard-front">'
         f'<div><div class="concept">{card["concept_en"]}</div>'
