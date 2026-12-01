@@ -1,9 +1,51 @@
 # ETAT ACTUEL — WIB CFA
 > Mis à jour automatiquement à la fin de chaque session Claude Code.
 
-**Date**: 2026-11-30 (session 69 - phases 1 et 2 : univers + banque officielle 2027, 10 topics sur 10)  
+**Date**: 2026-12-01 (session 69 - phases 1, 2 et 3 : univers, banque officielle 2027, questions classic revues pour 2027)  
 **Commit**: voir `git log` (session 68 : 2a17126 → a0f4a1a + doc).  
 **Branch**: master → Streamlit Cloud (auto-deploy) ✅ opérationnelle, vérifiée en direct (Playwright, 2026-11-29)
+
+---
+
+## Session 69 (suite 4) - Phase 3 : questions classic rattachées au programme 2027 (2026-11-30 / 12-01, commits 59d7fc9, 116222d, 4c274b6)
+
+**Décisions de Codjo** : revue des questions par agents en parallèle ; revoir une par une TOUTES les questions classic, y compris celles qu'un classement automatique acceptait (option « tout revoir »).
+
+**En production (univers 2027, toujours réservé à l'admin)** : 2 029 questions officielles + 6 141 questions classic copiées (`item_type='classic'`, `meta.classic_id` vers l'original, `meta.mapping` = raison de la décision). Chaque copie est identique à son original (énoncé, options, réponse, explication), vérifié en base. Empreintes inchangées : classic md5 a96735b1… (7 249 lignes), officiel 4ed4bc64… (2 029). Copies par topic :
+
+| Topic | Copies |
+|---|---|
+| FSA | 958 |
+| Fixed Income | 913 |
+| Ethics | 880 |
+| Quant | 706 |
+| Portfolio Construction | 578 |
+| Equities | 552 |
+| Economics | 467 |
+| Alternatives | 377 |
+| Derivatives | 364 |
+| Corporate Finance | 346 |
+
+**Méthode** :
+- `scripts/curriculum2027/classic_map.py` : corpus des 102 modules 2027 sans les blocs de questions ; classifieur TF-IDF calibré sur les questions officielles (topic juste à 99,6 % quand la marge dépasse 0,05) ; liste de notions absentes du texte 2027, vérifiées par recherche, variantes comprises (moyenne harmonique, formes d'efficience, safety-first, DOL/DFL, achat sur marge, completed contract, Marshall-Lerner…).
+- **Revue une par une** : 50 lots d'environ 143 questions, par agents Opus, consignes dans `data/curriculum2027/review/INSTRUCTIONS.md`. Pour chaque question : forme, programme 2027 vérifié dans le texte (`lookup.py`), réponse recalculée, explication qui correspond à la question, topic et module 2027. Contrôles : `validate.py` sur chaque lot (OK sur les 50) ; contrôle d'alignement (aucune décision rattachée à la mauvaise question) ; audit de 295 questions acceptées automatiquement (3,1 % à exclure, d'où la décision de tout revoir) ; mes contre-vérifications d'échantillons (20 + 14 questions, 0 erreur).
+- **Passe de cohérence finale** (`review/overrides.json`, 64 décisions, prioritaires sur les agents) : toute question visiblement abîmée est exclue, même si la réponse est juste : explication fausse ou parasitée, fragment dans l'énoncé, option tronquée, tableau mal rendu. Sont aussi exclues les réponses ambiguës et une question contredite par l'errata (coefficient de variation, Alts LM6). Les cibles de LBO sont harmonisées (inclues, Equities LM1). Les ligatures perdues (« reect ») sont gardées : lisibles, à corriger dans le classic.
+- **Doublons** : une seule copie par groupe ; un groupe est exclu entier si un relecteur a exclu l'une de ses copies ; les copies classic de questions officielles sont retirées.
+- **Chargeur** `load_classic.py` : ids uuid5 déterministes, ne charge que du revu, retire les copies qui ne sont plus retenues, n'écrit jamais dans le classic.
+
+**Application** (commit 59d7fc9, en ligne et vérifiée en prod) :
+- filtre de source dans le Quiz 2027 : All sources / Official 2027 curriculum / WIB bank ;
+- badge de difficulté masqué pour les questions officielles ;
+- `get_questions` : tirage uniforme sur tous les ids d'un topic (l'ancien tirage Supabase ne voyait que les quelques centaines de premières lignes de chaque topic, défaut qui touchait aussi le classic) ;
+- `tests/test_sources.py` ; 40 tests OK.
+
+**Défauts de la banque classic relevés** (`scripts/curriculum2027/classic_defects.py` → `review/classic_defects.json`, 403 questions) : 179 données manquantes, 110 textes abîmés, 49 explications d'une autre question, 34 réponses fausses, 74 réponses douteuses. Il y a aussi environ 70 groupes de doublons et des topics mal étiquetés (beaucoup de questions « Ethics » relèvent d'autres topics). Ces défauts sont à corriger dans l'univers classic : chantier séparé.
+
+**Restes** :
+- une session de diagnostic 2027 vide, créée par mon test sur le compte admin, à supprimer : la suppression demande une confirmation, qui a expiré deux fois en mon absence. Sans gravité : le diagnostic s'ouvre simplement à la question 1 ;
+- correction du classic à partir de `classic_defects.json` ;
+- phase 4 (notes, flashcards, formulaire), puis phase 5 (fonctions module/LOS, examens blancs 2027, ouverture publique sur accord de Codjo) ;
+- finitions : gras de l'énoncé, formules multi-lignes.
 
 ---
 
