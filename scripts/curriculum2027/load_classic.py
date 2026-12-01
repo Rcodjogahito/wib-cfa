@@ -48,6 +48,15 @@ def review_decisions() -> dict:
     return out
 
 
+def manual_overrides() -> dict:
+    """Decisions taken in the main session after cross-checking the reviewers
+    (review/overrides.json: {id: {include, topic_2027, lm, reason}}); they win."""
+    p = os.path.join(REVIEW_DIR, "overrides.json")
+    if not os.path.exists(p):
+        return {}
+    return json.load(open(p, encoding="utf-8"))
+
+
 def audit_exclusions() -> dict:
     """Auto-accepted items that the audit sample found wrong are excluded too."""
     p = os.path.join(REVIEW_DIR, "out_audit.json")
@@ -123,6 +132,15 @@ def build_rows(require_complete: bool = True, reviewed_only: bool = True) -> tup
             else:
                 decisions[d["id"]] = ("keep", d["topic"], d.get("lm"),
                                       {"tier": d["tier"], "rule": d["why"], "classifier_top": d["top"][:3]})
+
+    # manual decisions of the main session win over the reviewers'
+    for qid, ov in manual_overrides().items():
+        if qid not in decisions:
+            raise SystemExit(f"override for an unknown classic id {qid}")
+        if not ov["include"]:
+            decisions[qid] = ("excluded", None, None, None)
+        else:
+            decisions[qid] = ("keep", ov["topic_2027"], ov["lm"], {"override": ov["reason"]})
 
     # 2. duplicates: one copy per group; a group is excluded if any reviewer excluded a copy
     groups = collections.defaultdict(list)
