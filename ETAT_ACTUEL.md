@@ -1,9 +1,34 @@
 # ETAT ACTUEL — WIB CFA
 > Mis à jour automatiquement à la fin de chaque session Claude Code.
 
-**Date**: 2026-12-01 (session 69 - phases 1, 2 et 3 : univers, banque officielle 2027, questions classic revues pour 2027)  
+**Date**: 2026-12-01 (session 69 - phases 1 à 3 terminées ; phase 4 en cours : fiches, formulaire et flashcards 2027)  
 **Commit**: voir `git log` (session 68 : 2a17126 → a0f4a1a + doc).  
 **Branch**: master → Streamlit Cloud (auto-deploy) ✅ opérationnelle, vérifiée en direct (Playwright, 2026-11-29)
+
+---
+
+## Session 69 (suite 5) - Phase 4 en cours : fiches, formulaire et flashcards 2027 (2026-12-01, commits 14b0444, 5f59eda)
+
+**Base (migration `20261201120000_study_content.sql`, appliquée en prod, purement additive)** : table `study_items` (un module = titre + LOS, une fiche Markdown par module, une ligne par formule du formulaire) ; colonnes `lm` et `meta` ajoutées à `flashcards`. Empreinte des 57 flashcards classic identique avant/après (md5 adab3742…).
+
+**Sources (tout est extrait des ePub 2027, rien n'est committé)** : `scripts/curriculum2027/study_extract.py` produit `data/curriculum2027/study/` : texte de chaque module en Markdown (formules LaTeX, tableaux, les 1 190 Exhibits hors exercices tous présents ; études de cas gardées sans leurs QCM, déjà dans la banque), glossaire officiel (1 528 termes, chacun rattaché au module qui le cite), équations ; errata officiel découpé par volume.
+
+**Chaîne de fiabilité** :
+1. Un agent rédige la fiche et le formulaire d'un module (`study/INSTRUCTIONS.md`) : seulement le texte du module, LOS recopiés, errata appliqué.
+2. `study_check.py` : chaque formule (fiche et formulaire) doit figurer mot pour mot dans le module ; les seules exceptions sont les corrections d'errata ou de typographie que j'ai validées sur la page rendue (errata ou PDF), listées dans `study/formula_fixes.json`. Titres = titres officiels des sections, pas de fragment de formule, pas de tiret long, longueur contrôlée.
+3. Un second agent indépendant vérifie chaque phrase contre le module (`study/VERIFY.md`), corrige et consigne dans `study/review/<LM>.json`. Les formules défectueuses de la source (barre conditionnelle perdue, mauvais indice) sont retirées ou dites en mots.
+4. `study_katex.py` : rendu de toutes les formules par le vrai moteur KaTeX (0 erreur sur 1 058).
+5. Seuls les modules listés dans `study/reviewed.json` sont chargés (`study_load.py`, qui relance le contrôle).
+
+**En production (univers 2027, admin seul)** :
+- Page Study : choix du module, onglets Notes / Formulas / Key terms / LOS, et un formulaire par topic (« Formula sheet »).
+- Flashcards : filtre par module et par type (termes du glossaire, formules), rendu KaTeX.
+- Contenu : 102 modules (titres + LOS), 1 528 flashcards du glossaire officiel, **Quant complet** (11 fiches revues, 279 formules au formulaire, 279 flashcards de formules).
+- Vérifié en prod (Playwright, admin) : fiches LM1 et LM10 affichées, 0 erreur KaTeX, formulaire, module sans fiche, flashcard de formule révélée.
+
+**Corrections validées sur l'errata ou le PDF** : médiane (LM5 Eq. 3), rendement géométrique valeur finale / initiale (LM1, ajout d'errata), E[X] = Σ E(X|Sᵢ)P(Sᵢ) (LM6 Eq. 30), variance de l'Exhibit 24 = 0,03356 (LM6), Eq. 4, 5 et 19 de la régression (LM10, défauts typographiques présents dans l'ePub et le PDF, sens confirmé par le texte).
+
+**Reste** : Ethics (en cours), puis les 8 autres topics, même chaîne ; finitions déjà notées.
 
 ---
 
