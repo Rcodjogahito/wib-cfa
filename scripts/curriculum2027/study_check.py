@@ -46,7 +46,8 @@ def check(lm: str) -> list[str]:
     # page) are accepted in their corrected form: study/formula_fixes.json {lm: [{"fixed", "errata"}]}
     fixes_path = os.path.join(STUDY_DIR, "formula_fixes.json")
     fixes = json.load(open(fixes_path, encoding="utf-8")).get(lm, []) if os.path.exists(fixes_path) else []
-    ssrc = squash(src) + "\u0000" + "\u0000".join(squash(f["fixed"]) for f in fixes)
+    ssrc = squash(src) + "\u0000" + "\u0000".join(squash(w) for f in fixes
+                                                     for w in (f["fixed"], "⟦" + f["fixed"] + "⟧", "⟪" + f["fixed"] + "⟫"))
     mods = {m["md_file"][:-3]: m for m in json.load(open(os.path.join(STUDY_DIR, "modules.json"), encoding="utf-8"))}
     mod = mods[lm]
     titles = {s["title"] for s in mod["sections"]}
@@ -86,6 +87,15 @@ def check(lm: str) -> list[str]:
                 errs.append(f"{tag} ({f['name']}): 'where' line not found in the source: {w[:120]}")
         if f.get("section") and f["section"] not in titles:
             errs.append(f"{tag}: section '{f['section']}' is not a section title of the module")
+        # a sheet entry is either a relation (=, ≤, ~ ...) or an expression whose left side is the
+        # entry name (Sharpe ratio = expression): an entry with neither a relation nor an operation
+        # is a fragment ("Skew(X)" alone)
+        has_rel = re.search(r"=|≤|≥|<|>|≪|≫|≈|\\sim|\\le\b|\\ge\b|\\leq|\\geq|\\approx|\\ll|\\gg|\\lt|\\gt",
+                            f["formula"])
+        has_op = re.search(r"[+\-−–×*/±^]|\\frac|\\pm|\\sqrt|\\times|\\cdot|divided|minus|multipl|"
+                           r"\b(?:sum|product|ratio)\b", f["formula"])
+        if not has_rel and not has_op:
+            errs.append(f"{tag} ({f['name']}): neither a relation nor an operation: a fragment, not a formula")
         key = squash(f["formula"])
         if key in seen:
             errs.append(f"{tag}: duplicate formula")
