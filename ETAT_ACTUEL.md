@@ -23,12 +23,12 @@
 **En production (univers 2027, admin seul)** :
 - Page Study : choix du module, onglets Notes / Formulas / Key terms / LOS, et un formulaire par topic (« Formula sheet »).
 - Flashcards : filtre par module et par type (termes du glossaire, formules), rendu KaTeX.
-- Contenu : 102 modules (titres + LOS), 1 528 flashcards du glossaire officiel, **Quant complet** (11 fiches revues, 279 formules au formulaire, 279 flashcards de formules).
+- Contenu : 102 modules (titres + LOS), 1 528 flashcards du glossaire officiel, **Quant complet** (11 fiches revues, 279 formules au formulaire, 279 flashcards de formules). **Ethics complet** (10 fiches revues, commit 6d38f6f : texte exact de chaque Standard, verdict et raison de chaque exemple ; plafond de longueur porté à 35 % pour Ethics ; les vignettes du module 10, sans analyse dans le texte, renvoient au Quiz). Vérifié en prod (LM3, LM9, LM10 : 0 erreur, aucun marqueur brut).
 - Vérifié en prod (Playwright, admin) : fiches LM1 et LM10 affichées, 0 erreur KaTeX, formulaire, module sans fiche, flashcard de formule révélée.
 
 **Corrections validées sur l'errata ou le PDF** : médiane (LM5 Eq. 3), rendement géométrique valeur finale / initiale (LM1, ajout d'errata), E[X] = Σ E(X|Sᵢ)P(Sᵢ) (LM6 Eq. 30), variance de l'Exhibit 24 = 0,03356 (LM6), Eq. 4, 5 et 19 de la régression (LM10, défauts typographiques présents dans l'ePub et le PDF, sens confirmé par le texte).
 
-**Reste** : Ethics (en cours), puis les 8 autres topics, même chaîne ; finitions déjà notées.
+**Reste** : FSA (en cours), puis Economics, Corporate, Equities, FI, Derivatives, Alternatives, Portfolio, même chaîne ; finitions déjà notées. Leçon d'Ethics intégrée aux consignes : un Standard, une règle ou une définition se cite mot pour mot.
 
 ---
 
