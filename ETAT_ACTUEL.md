@@ -1,9 +1,32 @@
 # ETAT ACTUEL — WIB CFA
 > Mis à jour automatiquement à la fin de chaque session Claude Code.
 
-**Date**: 2026-12-01 (session 69 - phases 1 à 3 terminées ; phase 4 en cours : fiches, formulaire et flashcards 2027)  
+**Date**: 2026-12-07 (session 70 - phase 4 en cours : Quant, Ethics et FSA en prod ; reste Economics, Corporate, Equities, FI, Derivatives, Alternatives, Portfolio)  
 **Commit**: voir `git log` (session 68 : 2a17126 → a0f4a1a + doc).  
 **Branch**: master → Streamlit Cloud (auto-deploy) ✅ opérationnelle, vérifiée en direct (Playwright, 2026-11-29)
+
+---
+
+## Session 70 - Phase 4 : FSA complet en prod (2026-12-07, commit 923b7e4)
+
+**En production (univers 2027, admin seul)** : **FSA complet**, 12 fiches revues, 140 formules au formulaire et 140 flashcards de formules. Total chargé : 33 modules revus (Quant 11, Ethics 10, FSA 12), 419 formules, 1 528 flashcards du glossaire (554 lignes study_items, 1 947 flashcards dans l'univers 2027). Contrôles : `study_check --all` OK, KaTeX 0 erreur sur 1 081 formules, vérifié en prod (Playwright, admin) : LM2, LM8, LM11, 0 erreur KaTeX, aucun délimiteur brut.
+
+**Méthode** : reprise des travaux interrompus le 01/12 ; LM01 (déjà vérifié) ajouté ; rédaction LM08-12 et vérification indépendante des 8 modules restants par agents Opus, chaque rapport relu.
+
+**Contrôleur (`study_check.py`)** :
+- ratios donnés seulement en ligne de tableau : entrée avec `source_row` (ligne entière du module) et formule reconstruite mécaniquement par `table_row_formula()` (« Nom = numérateur / dénominateur », table d'en-tête Numerator | Denominator, lettres de note de bas de page retirées) ; cellules brutes `a | b | c` refusées ;
+- titre officiel de section avec tiret long accepté tel quel (« 14. DuPont Analysis—The Decomposition of ROE ») ;
+- mots en clair dans une formule KaTeX refusés (espaces perdus), « ÷ » reconnu comme opération.
+- Consignes des rédacteurs (`study/INSTRUCTIONS.md`) mises à jour en conséquence.
+
+**Défauts de la source relevés et tenus hors des fiches** :
+- LM08 3.10 : exercice d'options, la juste valeur à l'attribution est comptée deux fois (APIC) ; retenu seulement ce qui est cohérent (« no net impact on total equity », exercice traité comme une émission d'actions).
+- LM09 : signe de la valuation allowance, Example 6 (USD64m).
+- LM10 13.1 : formule du receivables turnover perdue à l'extraction (ni elle ni le DSO ne sont définis dans la fiche).
+- LM12 : jours de stock (1 493 contre 1 650), variation du BFR (–36 contre –13), FCFF des scénarios de l'Exhibit 15.
+- LM11 : levier de l'Example 11, ROE –0,625 % / 5,925 %, « Exhibit 9A ».
+
+**Reste** : Economics, Corporate, Equities, FI, Derivatives, Alternatives, Portfolio (même chaîne) ; correction du classic (`classic_defects.json`) ; finitions (gras de l'énoncé, formules multi-lignes) ; phase 5.
 
 ---
 
