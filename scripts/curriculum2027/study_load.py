@@ -36,6 +36,14 @@ UNIVERSE = "2027"
 GLOSSARY_SOURCE = "CFA Institute 2027 Curriculum glossary"
 
 
+def _lines(formula: str) -> str:
+    """A plain-text formula written on stacked lines ("Current assets / Minus: ...") keeps its line
+    breaks in Markdown (a single newline would join the lines)."""
+    if "\n" not in formula or "⟪" in formula or "⟦" in formula:
+        return formula
+    return "  \n".join(l.strip() for l in formula.splitlines() if l.strip())
+
+
 def _lm_key(m) -> str:
     return f"V{m['volume']:02d}_LM{m['lm']:02d}"
 
@@ -66,10 +74,10 @@ def build():
         for i, f in enumerate(forms, 1):
             items.append({"id": f"formula:{key}:{i:03d}", "universe": UNIVERSE, "topic": m["topic"],
                           "lm": m["lm"], "kind": "formula", "position": i, "title": f["name"],
-                          "body_md": f["formula"],
+                          "body_md": _lines(f["formula"]),
                           "meta": {"volume": m["volume"], "where": f.get("where") or [],
                                    "section": f.get("section") or ""}})
-            back = f["formula"]
+            back = _lines(f["formula"])
             if f.get("where"):
                 back += "\n\n" + "\n".join("- " + w for w in f["where"])
             cards.append({"id": str(uuid.uuid5(NAMESPACE, f"formula:{key}:{i:03d}")), "topic": m["topic"],
