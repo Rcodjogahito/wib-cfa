@@ -1,9 +1,25 @@
 # ETAT ACTUEL — WIB CFA
 > Mis à jour automatiquement à la fin de chaque session Claude Code.
 
-**Date**: 2026-12-07 (session 70 - phase 4 en cours : Quant, Ethics et FSA en prod ; reste Economics, Corporate, Equities, FI, Derivatives, Alternatives, Portfolio)  
+**Date**: 2026-12-07 (session 70 - phase 4 en cours : Quant, Ethics, FSA, Economics, Corporate en prod ; reste Equities, FI, Derivatives, Alternatives, Portfolio)  
 **Commit**: voir `git log` (session 68 : 2a17126 → a0f4a1a + doc).  
 **Branch**: master → Streamlit Cloud (auto-deploy) ✅ opérationnelle, vérifiée en direct (Playwright, 2026-11-29)
+
+---
+
+## Session 70 (suite) - Phase 4 : Economics et Corporate Finance en prod (2026-12-07)
+
+**En production (univers 2027, admin seul)** : **Economics complet** (8 fiches revues) et **Corporate Finance complet** (7 fiches revues). Total : 48 modules revus (Quant 11, Ethics 10, FSA 12, Economics 8, Corporate 7), 482 formules, 1 528 flashcards du glossaire (632 lignes study_items, 2 010 flashcards dans l'univers 2027). Contrôles : `study_check --all` OK, KaTeX 0 erreur sur 1 228 formules ; vérifié en prod (Playwright, admin) : Economics LM3, LM5, LM8, Corporate LM4, LM6, 0 erreur KaTeX, aucun délimiteur brut.
+
+**Changements** :
+- `study_check.py` : « Minus: », « Plus: », « Less: » reconnus comme opérations (formules de BFR et de free cash flow écrites en lignes empilées, Corporate LM4).
+- `study_load.py` : une formule texte sur plusieurs lignes garde ses retours à la ligne (sauts Markdown), vérifié en prod.
+- `formula_fixes.json` : formule générale du taux à terme avec τ (Economics LM8) coupée de l'exemple chiffré qui la suit, rien d'autre ne change.
+- Une limite d'usage a interrompu 6 agents ; repris là où ils s'étaient arrêtés, aucun travail perdu.
+
+**Défauts de la source relevés et tenus hors des fiches** (liste complète dans `review/<LM>.json`) : Economics LM1 (signes ≥ perdus dans l'Exhibit 7, demande coudée), LM2 (inflation en phase de ralentissement : Exhibit 5 contre 2.1.3, présentés avec leur origine), LM3 (aucune convention de signe pour G – T + B), LM5 (Crimée, OTAN, dates du GATT), LM6 (coûts 1994-2002 attribués à l'USMCA), LM7 (taille du marché des changes 2016 contre 2019, régimes du Danemark et de la Chine) ; Corporate LM5 (formules défectueuses des Examples 6 et 9 ; règle IRR « exceeds » contre « ≥ »), LM6 (« Proposition II » pour V_L = V_U + tD dans l'Example 3).
+
+**Reste** : Equities, Fixed Income, Derivatives, Alternatives, Portfolio (même chaîne) ; correction du classic ; finitions ; phase 5.
 
 ---
 
