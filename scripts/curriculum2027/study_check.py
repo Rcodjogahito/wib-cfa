@@ -17,6 +17,8 @@ Checks (any failure prints ERROR and the exit code is 1):
   - math delimiters balanced; no em dash outside formulas; no unfinished placeholder
   - each "## " heading of the note is the title of a section of the module (numbering included)
   - note length between 3% and 25% of the module text
+  - a ratio given only as a table row: entry with "source_row" (whole table line of the module);
+    the formula must be that row rebuilt mechanically (see table_row_formula)
 """
 
 from __future__ import annotations
@@ -36,6 +38,50 @@ def squash(s: str) -> str:
     return re.sub(r"\s+", "", s)
 
 
+def words_lost(body: str) -> bool:
+    """Two plain words outside \\text{} in a math block: KaTeX drops the space between them."""
+    b = re.sub(r"\\(?:text|mathrm|operatorname|textbf|mathit)\{[^{}]*\}", " ", body)
+    b = re.sub(r"\\[A-Za-z]+", " ", b)
+    return bool(re.search(r"[A-Za-z]{2,}\s+[A-Za-z]{2,}", b))
+
+
+def _cells(line: str) -> list[str]:
+    return [c.strip() for c in line.strip().strip("|").split("|")]
+
+
+def _wrap(e: str) -> str:
+    return f"({e})" if re.search(r"\s[+\-−–]\s", e) else e
+
+
+def table_row_formula(src_lines: list[str], row: str):
+    """A ratio the module gives only as a table row becomes "Name = Numerator / Denominator".
+
+    `row` must be a whole table line of the module. Accepted shapes (a footnote letter " a".." e" is
+    dropped at the end of a cell or before an operator):
+      | Name | = | expression |                      -> Name = expression
+      | Name | expression |   (2-column table)       -> Name = expression
+      | Name | numerator | denominator |  in a table whose header is "| ... | Numerator | Denominator |"
+                                                     -> Name = numerator / denominator
+    Returns (formula, None) or (None, error)."""
+    idx = [i for i, l in enumerate(src_lines) if l.strip() == row.strip()]
+    if not idx:
+        return None, "source_row is not a whole table line of the module"
+    i = idx[0]
+    cells = [re.sub(r"\s[a-e](?=$|\s[+\-−–/×])", "", c) for c in _cells(row)]
+    cells = [c for c in cells if c] if len(cells) == 3 and cells[2] == "" else cells
+    j = i
+    while j > 0 and src_lines[j - 1].lstrip().startswith("|"):
+        j -= 1
+    header = _cells(src_lines[j])
+    if len(cells) == 3 and cells[1] == "=":
+        return f"{cells[0]} = {cells[2]}", None
+    if len(cells) == 2 and cells[1]:
+        return f"{cells[0]} = {cells[1]}", None
+    if len(cells) == 3 and header[1:3] == ["Numerator", "Denominator"] and cells[1] and cells[2]:
+        return f"{cells[0]} = {_wrap(cells[1])} / {_wrap(cells[2])}", None
+    return None, "source_row shape not accepted (needs Name | = | expr, Name | expr, or a Numerator/Denominator table)"
+
+
 def check(lm: str) -> list[str]:
     errs = []
     src_path = os.path.join(STUDY_DIR, "lm_md", lm + ".md")
@@ -51,6 +97,7 @@ def check(lm: str) -> list[str]:
     mods = {m["md_file"][:-3]: m for m in json.load(open(os.path.join(STUDY_DIR, "modules.json"), encoding="utf-8"))}
     mod = mods[lm]
     titles = {s["title"] for s in mod["sections"]}
+    src_lines = src.splitlines()
 
     npath = os.path.join(STUDY_DIR, "notes", lm + ".md")
     fpath = os.path.join(STUDY_DIR, "formulas", lm + ".json")
@@ -80,8 +127,19 @@ def check(lm: str) -> list[str]:
         if not (f.get("name") or "").strip() or not (f.get("formula") or "").strip():
             errs.append(f"{tag}: empty name or formula")
             continue
-        if squash(f["formula"]) not in ssrc:
+        for mm in MATH.finditer(f["formula"]):
+            if words_lost(mm.group(1) if mm.group(1) is not None else mm.group(2)):
+                errs.append(f"{tag} ({f['name']}): plain words inside math would lose their spaces")
+        if f.get("source_row"):
+            derived, err = table_row_formula(src_lines, f["source_row"])
+            if err:
+                errs.append(f"{tag} ({f['name']}): {err}")
+            elif f["formula"] != derived:
+                errs.append(f"{tag} ({f['name']}): formula must be exactly the row rebuilt: {derived}")
+        elif squash(f["formula"]) not in ssrc:
             errs.append(f"{tag} ({f['name']}): formula not found word for word in the source: {f['formula'][:120]}")
+        if "|" in f["formula"] and "\\" not in f["formula"]:
+            errs.append(f"{tag} ({f['name']}): raw table cells in a formula (use source_row)")
         for w in f.get("where") or []:
             if squash(w) not in ssrc:
                 errs.append(f"{tag} ({f['name']}): 'where' line not found in the source: {w[:120]}")
@@ -92,7 +150,7 @@ def check(lm: str) -> list[str]:
         # is a fragment ("Skew(X)" alone)
         has_rel = re.search(r"=|≤|≥|<|>|≪|≫|≈|\\sim|\\le\b|\\ge\b|\\leq|\\geq|\\approx|\\ll|\\gg|\\lt|\\gt",
                             f["formula"])
-        has_op = re.search(r"[+\-−–×*/±^]|\\frac|\\pm|\\sqrt|\\times|\\cdot|divided|minus|multipl|"
+        has_op = re.search(r"[+\-−–×÷*/±^]|\\frac|\\pm|\\sqrt|\\times|\\cdot|divided|minus|multipl|"
                            r"\b(?:sum|product|ratio)\b", f["formula"])
         if not has_rel and not has_op:
             errs.append(f"{tag} ({f['name']}): neither a relation nor an operation: a fragment, not a formula")
@@ -109,10 +167,15 @@ def check(lm: str) -> list[str]:
         for m in MATH.finditer(note):
             inline, display = m.group(1), m.group(2)
             body = display if display is not None else inline
+            if words_lost(body):
+                errs.append(f"{lm}: plain words inside math would lose their spaces (keep text formulas out "
+                            f"of ⟦⟧/⟪⟫): {body[:100]}")
             if display is not None or "=" in body:
                 if squash(body) not in ssrc:
                     errs.append(f"{lm}: note formula not found word for word in the source: {body[:120]}")
-        prose = MATH.sub("", note)
+        # an official section title may contain an em dash: the heading keeps it
+        prose = "\n".join(l for l in MATH.sub("", note).splitlines()
+                           if not (l.startswith("## ") and l[3:].strip() in titles))
         if "—" in prose:
             n = prose.count("—")
             errs.append(f"{lm}: {n} em dash(es) in the note prose")
