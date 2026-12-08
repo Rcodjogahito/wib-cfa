@@ -1,9 +1,25 @@
 # ETAT ACTUEL — WIB CFA
 > Mis à jour automatiquement à la fin de chaque session Claude Code.
 
-**Date**: 2026-12-07 (session 70 - phase 4 en cours : Quant, Ethics, FSA, Economics, Corporate en prod ; reste Equities, FI, Derivatives, Alternatives, Portfolio)  
+**Date**: 2026-12-08 (session 70 - phase 4 en cours : Quant, Ethics, FSA, Economics, Corporate, Equities en prod ; FI en cours ; reste Derivatives, Alternatives, Portfolio)  
 **Commit**: voir `git log` (session 68 : 2a17126 → a0f4a1a + doc).  
 **Branch**: master → Streamlit Cloud (auto-deploy) ✅ opérationnelle, vérifiée en direct (Playwright, 2026-11-29)
+
+---
+
+## Session 70 (suite 2) - Phase 4 : Equities en prod, Fixed Income en cours (2026-12-08)
+
+**En production (univers 2027, admin seul)** : **Equities complet** (12 fiches revues). Total chargé : 60 modules revus (Quant 11, Ethics 10, FSA 12, Economics 8, Corporate 7, Equities 12), 638 formules, 1 528 flashcards du glossaire (800 lignes study_items, 2 166 flashcards). Contrôles : `study_check --all` OK, KaTeX 0 erreur sur 1 671 formules ; vérifié en prod (Playwright, admin) : Equities LM6, LM7, LM11, 0 erreur KaTeX, aucun délimiteur brut.
+
+**Décisions de fiabilité** :
+- `formula_fixes.json` : Equities LM8 Equation 17 (FCFF SGR), facteur (1 − FCFF/NOPAT) imprimé deux fois ; un seul facteur, seule lecture cohérente avec le 3,21 % de l'Exhibit 31.
+- Equities LM5 : Equations 10 et 13 défectueuses (indices) laissées hors du formulaire, décrites en mots ; l'Equation 1 sert de forme générale.
+- Equities LM6 : errata FCFE (rachats et émissions hors du calcul du FCFE) appliqué ; les Equations 5 et 10 présentées comme identités d'emploi du FCFE ; phrases contredites par l'errata retirées.
+- Equities LM7 : ligne « beta = correlation » (fausse) retirée des définitions de l'Equation 31.
+- `study_check.py` : une commande, un `	ext{}` ou un espace explicite `\ ` séparent visiblement les mots dans une formule (faux positif sur l'Equation 5 d'Equities LM11).
+- Deux nouvelles coupures par la limite d'usage (10 puis 6 agents), reprises sans perte.
+
+**Fixed Income (19 modules)** : LM01, LM03, LM04 revus ; LM02, LM05 en vérification ; LM06-09 en rédaction ; LM10-19 à lancer. Beaucoup d'entrées d'errata sur les formules de rendement (LM07-12) : chaque formule corrigée est validée sur le texte de l'errata avant d'entrer dans `formula_fixes.json`.
 
 ---
 
