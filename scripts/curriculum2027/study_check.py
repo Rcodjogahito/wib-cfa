@@ -152,7 +152,7 @@ def check(lm: str) -> list[str]:
         has_rel = re.search(r"=|≤|≥|<|>|≪|≫|≈|\\sim|\\le\b|\\ge\b|\\leq|\\geq|\\approx|\\ll|\\gg|\\lt|\\gt",
                             f["formula"])
         has_op = re.search(r"[+\-−–×÷*/±^]|\\frac|\\pm|\\sqrt|\\times|\\cdot|divided|minus|multipl|"
-                           r"\b(?:sum|product|ratio)\b|\b(?:Minus|Plus|Less):", f["formula"])
+                           r"\b(?:sum|product|ratio|less)\b|\b(?:Minus|Plus|Less):", f["formula"])
         if not has_rel and not has_op:
             errs.append(f"{tag} ({f['name']}): neither a relation nor an operation: a fragment, not a formula")
         key = squash(f["formula"])
