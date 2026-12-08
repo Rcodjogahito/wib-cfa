@@ -40,8 +40,9 @@ def squash(s: str) -> str:
 
 def words_lost(body: str) -> bool:
     """Two plain words outside \\text{} in a math block: KaTeX drops the space between them."""
-    b = re.sub(r"\\(?:text|mathrm|operatorname|textbf|mathit)\{[^{}]*\}", " ", body)
-    b = re.sub(r"\\[A-Za-z]+", " ", b)
+    b = re.sub(r"\\(?:text|mathrm|operatorname|textbf|mathit)\{[^{}]*\}", "#", body)
+    # a command (\times) or an explicit space (\ ) separates words visibly: not a lost space
+    b = re.sub(r"\\[A-Za-z]+|\\ ", "#", b)
     return bool(re.search(r"[A-Za-z]{2,}\s+[A-Za-z]{2,}", b))
 
 
