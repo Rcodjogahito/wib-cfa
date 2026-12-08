@@ -1,9 +1,21 @@
 # ETAT ACTUEL — WIB CFA
 > Mis à jour automatiquement à la fin de chaque session Claude Code.
 
-**Date**: 2026-12-08 (session 70 - phase 4 en cours : Quant, Ethics, FSA, Economics, Corporate, Equities en prod ; FI en cours ; reste Derivatives, Alternatives, Portfolio)  
+**Date**: 2026-12-08 (session 70 - phase 4 en cours : Quant, Ethics, FSA, Economics, Corporate, Equities, Fixed Income en prod ; Derivatives en cours ; reste Alternatives, Portfolio)  
 **Commit**: voir `git log` (session 68 : 2a17126 → a0f4a1a + doc).  
 **Branch**: master → Streamlit Cloud (auto-deploy) ✅ opérationnelle, vérifiée en direct (Playwright, 2026-11-29)
+
+---
+
+## Session 70 (suite 3) - Phase 4 : Fixed Income en prod, Derivatives en cours (2026-12-08)
+
+**En production (univers 2027, admin seul)** : **Fixed Income complet** (19 fiches revues). Total : 81 modules revus sur 102 (Quant 11, Ethics 10, FSA 12, Economics 8, Corporate 7, Equities 12, FI 19), 728 formules, 1 528 flashcards du glossaire (911 lignes study_items, 2 256 flashcards). KaTeX 0 erreur sur 2 415 formules ; vérifié en prod (Playwright, admin) : FI LM7, LM12, LM19, 0 erreur KaTeX.
+
+**Formules corrigées par l'errata, validées sur la page rendue du PDF officiel** (`CFA L1_2027/Officiel CFA Institute/Errata 2027 Level I (sept 2026).pdf`) puis inscrites dans `formula_fixes.json` : FI LM6 (rendement moyen 4,1885 %), LM7 Equation 4 (Z-spread en capitalisation semestrielle, page 26), LM9 Example 4 (1,012587), LM12 (exposant (-2) de la convexité d'un flux, page 30). Corrections de composition approuvées : Derivatives LM4 Equation 7 et LM5 Equations 8-9 (indices de l'exposant du change à terme déplacés, erreur KaTeX).
+
+**Autres décisions** : FI LM11, chiffres incohérents de la source autour de l'errata (4,43091 contre 4,43092) : la fiche garde la méthode et des chiffres compatibles ; FI LM13, convexité effective 40,000 contre 26,723 et −283 contre −285,168 attribuées à leur section ; FI LM16, les quatre ratios de l'Exhibit 3 (image) vérifiés sur l'image, dans la fiche seulement ; `study_check.py` accepte « less » comme opération (FCF, RCF). Nouvelle coupure par la limite d'usage (8 agents), reprise sans perte.
+
+**Derivatives (10 modules)** : LM01, 02, 03, 06, 07 revus ; LM08, 09, 04, 05 en vérification ; LM10 en rédaction.
 
 ---
 
