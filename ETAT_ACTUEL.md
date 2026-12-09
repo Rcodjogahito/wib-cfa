@@ -1,9 +1,23 @@
 # ETAT ACTUEL — WIB CFA
 > Mis à jour automatiquement à la fin de chaque session Claude Code.
 
-**Date**: 2026-12-09 (session 70 - phase 4 en cours : 9 topics sur 10 en prod sauf Alternatives et Portfolio ; Derivatives en prod)  
+**Date**: 2026-12-09 (session 70 - phase 4 TERMINEE : fiches, formulaire et flashcards des 102 modules 2027 en prod ; prochaine étape : finitions puis phase 5)  
 **Commit**: voir `git log` (session 68 : 2a17126 → a0f4a1a + doc).  
 **Branch**: master → Streamlit Cloud (auto-deploy) ✅ opérationnelle, vérifiée en direct (Playwright, 2026-11-29)
+
+---
+
+## Session 70 (fin) - Phase 4 terminée : les 102 modules 2027 en prod (2026-12-09)
+
+**En production (univers 2027, admin seul)** : les **102 fiches** (10 topics : Quant 11, Ethics 10, FSA 12, Economics 8, Corporate 7, Equities 12, Fixed Income 19, Derivatives 10, Alternatives 7, Portfolio 6), **928 formules** au formulaire et autant de flashcards de formules, 1 528 flashcards du glossaire officiel (1 132 lignes study_items, 2 456 flashcards dans l'univers 2027). `study_check --all` OK, KaTeX 0 erreur sur 3 165 formules. Vérifié en prod (Playwright, admin) topic par topic, en dernier Portfolio LM1, LM2, LM6 : 0 erreur KaTeX, aucun délimiteur brut.
+
+**Méthode (inchangée)** : pour chaque module, un agent rédacteur (INSTRUCTIONS.md) puis un agent vérificateur indépendant (VERIFY.md, review/<LM>.json), chaque rapport relu par la session principale ; `study_check.py`, rendu KaTeX, `reviewed.json`, `study_load.py`. Les erreurs de la source (chiffres contradictoires, formules mal composées, renvois faux) sont tenues hors des fiches ou attribuées ; liste complète dans `review/<LM>.json`.
+
+**`formula_fixes.json` (18 corrections, chacune justifiée)** : errata officiels validés sur la page rendue du PDF (Quant LM1, LM5, LM6 ; FI LM6, LM7 Eq. 4, LM9, LM12) ; corrections de composition dont le sens est confirmé par le texte ou par les chiffres du module (Quant LM10 ×3 ; Economics LM8 τ ; Equities LM8 Eq. 17 ; Derivatives LM4 Eq. 7, LM5 Eq. 8-9, LM10 ratio de couverture ; Alternatives LM2 IRR).
+
+**Incident corrigé le 09/12** : trois fiches déjà en prod (Equities LM5, Derivatives LM6, Alternatives LM5) avaient une tabulation à la place de `	ext` (barre oblique mangée à l'écriture), affichée « ext » par KaTeX sans erreur. Corrigées et rechargées ; `study_check.py` refuse désormais tout caractère de contrôle dans une fiche ou un formulaire (commit de ce jour).
+
+**Reste** : finitions (gras de l'énoncé, formules multi-lignes) ; correction du classic (`review/classic_defects.json`) ; phase 5 (fonctions module/LOS, examens blancs 2027, ouverture publique sur accord de Codjo).
 
 ---
 
