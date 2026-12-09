@@ -1,9 +1,23 @@
 # ETAT ACTUEL — WIB CFA
 > Mis à jour automatiquement à la fin de chaque session Claude Code.
 
-**Date**: 2026-12-09 (session 70 - phase 4 TERMINEE : fiches, formulaire et flashcards des 102 modules 2027 en prod ; prochaine étape : finitions puis phase 5)  
-**Commit**: voir `git log` (session 68 : 2a17126 → a0f4a1a + doc).  
-**Branch**: master → Streamlit Cloud (auto-deploy) ✅ opérationnelle, vérifiée en direct (Playwright, 2026-11-29)
+**Date**: 2026-12-09 (session 71 - finitions faites : gras de l'énoncé harmonisé, formules multi-lignes ; prochaine étape : correction du classic puis phase 5)  
+**Commit**: adb1930 (finitions) + ddd2dab (cache bust).  
+**Branch**: master → Streamlit Cloud (auto-deploy) ✅ opérationnelle, vérifiée en direct (Playwright, 2026-12-09)
+
+---
+
+## Session 71 - Finitions : gras de l'énoncé, formules multi-lignes (2026-12-09, commits adb1930, ddd2dab)
+
+**Gras de l'énoncé harmonisé** (`src/styles.py`, `_rich_stem_lead`) : la première ligne d'un énoncé 2027 en mode enrichi (formule, vignette, figure) est maintenant en gras, comme dans le classic et les questions officielles sans marqueur. Restent non grasses les premières lignes qu'on ne peut pas entourer de `**` sans risque : formule centrée, figure en tête, tableau, liste, titre, citation. Un `**x**` déjà présent dans la ligne devient italique dans le gras ; texte puis figure sur la même ligne : seul le texte est en gras. Contrôle sur les 687 énoncés enrichis (CommonMark + formules) : 686 en gras, chacun analysé en un seul `<strong>` couvrant la ligne, 0 astérisque résiduel ; 1 reste sans gras (V02-LM01-QS-012, commence par une figure).
+
+**Formules multi-lignes** (`mathml2latex.py`) : `<mspace linebreak="newline">` devenait une espace, ce qui mettait sur une seule ligne un calcul en 3 lignes. Ces sauts deviennent désormais les lignes d'un `array` aligné à gauche (un saut à l'intérieur d'un groupe reste une espace). Un seul cas dans les 12 ePub : solution de V01-LM08-QS-002. V1 réextrait : seul ce champ change ; `verify.py 1` : 337/337 ok, résultats identiques à avant ; rechargé (337 lignes, écart prod = 0 champ après chargement). Le texte des modules (phase 4) ne contient pas ce cas : `study_extract.py` relancé, `lm_md`, `formulas.json`, `glossary.json`, `modules.json` identiques.
+
+**Vérification** : 51 tests OK (`tests/test_rich_render.py`, 6 nouveaux) ; audit local (`audit_app.py`) de 6 cas difficiles (italique en tête, `**not**`, figure, vignette, formule multi-ligne) ; prod (Playwright, admin, quiz 2027 source officielle de 20 questions dont 8 à vignette ou formule) : 20/20 énoncés en gras, 0 erreur KaTeX, aucun marqueur brut. Le premier contrôle servait encore l'ancien code : bump `pytz` dans `requirements.txt` nécessaire (cache bust habituel).
+
+**Note outillage** : `verify.py` a besoin de `KATEX_DIR` (dossier avec `node_modules/katex`), sinon toutes les questions passent en « review » ; l'installation précédente avait disparu, réinstallée à la volée (`npm install katex`, 0.19.1).
+
+**Reste** : correction du classic (`review/classic_defects.json`) ; phase 5 (fonctions module/LOS, examens blancs 2027, ouverture publique sur accord de Codjo) ; session de diagnostic 2027 vide du compte admin à supprimer (confirmation de Codjo).
 
 ---
 
