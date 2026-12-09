@@ -162,6 +162,11 @@ def check(lm: str) -> list[str]:
         if "—" in f["name"]:
             errs.append(f"{tag}: em dash in name")
 
+    sheet_text = "".join((f.get("formula") or "") + "".join(f.get("where") or []) for f in forms)
+    for label, text in (("note", note), ("formula sheet", sheet_text)):
+        if re.search(r"[\x00-\x09\x0b\x0c\x0e-\x1f]", text):
+            errs.append(f"{lm}: control character in the {label} (a backslash such as \text was eaten when written)")
+
     if note:
         if note.count("⟦") != note.count("⟧") or note.count("⟪") != note.count("⟫"):
             errs.append(f"{lm}: unbalanced math delimiters in the note")
