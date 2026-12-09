@@ -1,9 +1,19 @@
 # ETAT ACTUEL — WIB CFA
 > Mis à jour automatiquement à la fin de chaque session Claude Code.
 
-**Date**: 2026-12-08 (session 70 - phase 4 en cours : Quant, Ethics, FSA, Economics, Corporate, Equities, Fixed Income en prod ; Derivatives en cours ; reste Alternatives, Portfolio)  
+**Date**: 2026-12-09 (session 70 - phase 4 en cours : 9 topics sur 10 en prod sauf Alternatives et Portfolio ; Derivatives en prod)  
 **Commit**: voir `git log` (session 68 : 2a17126 → a0f4a1a + doc).  
 **Branch**: master → Streamlit Cloud (auto-deploy) ✅ opérationnelle, vérifiée en direct (Playwright, 2026-11-29)
+
+---
+
+## Session 70 (suite 4) - Phase 4 : Derivatives en prod (2026-12-08/09)
+
+**En production** : **Derivatives complet** (10 fiches revues). Total : 89 modules revus sur 102, 841 formules (1 032 lignes study_items, 2 369 flashcards). KaTeX 0 erreur sur 2 780 formules.
+
+**Corrections de composition approuvées** (`formula_fixes.json`) : Derivatives LM10 ratio de couverture (forme en S majuscule de l'Example 1, l'Equation 6 utilise un s minuscule non défini) ; Alternatives LM2 formule de l'IRR (somme sur t, termes indexés i : réindexée en t). Derivatives LM7 Equation 3 et LM8 Equation 11 défectueuses, laissées hors du formulaire.
+
+**En cours** : Alternatives (7) : LM01, 03, 04, 05 en vérification, LM02 vérification lancée, LM06, 07 en rédaction ; Portfolio (6) : LM01, 02 en rédaction, LM03-06 à lancer. Coupure par la limite d'usage le 09/12 (10 agents à reprendre par SendMessage).
 
 ---
 
