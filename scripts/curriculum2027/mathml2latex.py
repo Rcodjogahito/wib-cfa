@@ -122,7 +122,8 @@ def _conv(el) -> str:
             return r"\ " if t else ""
         return r"\text{" + _chars(t, _TEXT_CHAR) + "}"
     if tag == "mspace":
-        return r"\ "
+        # a forced line break; resolved into array rows by mathml_to_latex
+        return _NEWLINE if el.get("linebreak") == "newline" else r"\ "
     if tag == "msub":
         _need(el, kids, 2)
         return _group(_conv(kids[0])) + "_" + _group(_conv(kids[1]))
@@ -208,6 +209,41 @@ def _need(el, kids, n):
 def mathml_to_latex(el) -> str:
     """Convert an lxml <math> element to a LaTeX string (no delimiters)."""
     import re
-    out = _conv(el)
+    out = _rows(_conv(el))
     out = re.sub(r"[ \t]+", " ", out)
     return _strip(out)
+
+
+_NEWLINE = "\x00NL\x00"
+
+
+def _rows(s: str) -> str:
+    """Forced line breaks (<mspace linebreak="newline">) at the top level become
+    the rows of a left-aligned array, so a multi-line derivation does not
+    collapse onto one line. Breaks nested inside a group fall back to a space."""
+    if _NEWLINE not in s:
+        return s
+    rows, cur, depth, i = [], [], 0, 0
+    while i < len(s):
+        if s.startswith(_NEWLINE, i):
+            if depth == 0:
+                rows.append("".join(cur))
+                cur = []
+            else:
+                cur.append(r"\ ")
+            i += len(_NEWLINE)
+            continue
+        ch = s[i]
+        if ch == "\\" and i + 1 < len(s):
+            cur.append(s[i:i + 2])
+            i += 2
+            continue
+        depth += ch == "{"
+        depth -= ch == "}"
+        cur.append(ch)
+        i += 1
+    rows.append("".join(cur))
+    rows = [_strip(r) for r in rows if _strip(r)]
+    if len(rows) < 2:
+        return rows[0] if rows else ""
+    return r"\begin{array}{l}" + r" \\ ".join(rows) + r"\end{array}"

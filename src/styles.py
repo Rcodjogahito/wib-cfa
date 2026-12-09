@@ -137,6 +137,27 @@ def option_label(text: str) -> str:
     return rich_md(text, inline=True) if is_rich(text) else fix_ligature_artifacts(text)
 
 
+_BLOCK_START_RE = re.compile(r"^(\||#|[-*+] |\d+[.)] |>)")
+
+
+def _rich_stem_lead(stem: str):
+    """Split a rich stem like the classic one: first line in bold, the rest as is.
+
+    Returns (bold Markdown of the first line or '', remaining raw text). The
+    first line stays plain when it cannot be wrapped in ** safely: a display
+    formula, a figure or a Markdown block (table, list, heading, quote).
+    Emphasis already inside the line (**not**) becomes italic within the bold."""
+    first, _, rest = stem.lstrip("\n").partition("\n")
+    if "{{IMG:" in first:  # text then a figure on the same line: bold the text only
+        img = first.index("{{IMG:")
+        first, rest = first[:img], first[img:] + ("\n" + rest if rest else "")
+    first = first.strip()
+    if (not first or "⟪" in first or _BLOCK_START_RE.match(first)):
+        return "", stem
+    first = re.sub(r"\*\*(.+?)\*\*", r"*\1*", first)
+    return f"**{rich_md(first).strip()}**", rest
+
+
 def render_question(question_text: str) -> None:
     """Render question with full Markdown support (enables table rendering)."""
     if is_rich(question_text):
@@ -145,7 +166,11 @@ def render_question(question_text: str) -> None:
             with st.container(border=True):
                 st.caption("Case information (shared by several questions)")
                 st.markdown(rich_md(vignette))
-        st.markdown(rich_md(stem))
+        first, rest = _rich_stem_lead(stem)
+        if first:
+            st.markdown(first)
+        if rest.strip():
+            st.markdown(rich_md(rest))
         return
     question_text = fix_ligature_artifacts(question_text)
     safe = question_text.replace('$', r'\$')
