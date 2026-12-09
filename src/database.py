@@ -16,6 +16,10 @@ import streamlit as st
 from src.universe import UNIVERSES as _UNIVERSES, current_universe, topics as _universe_topics
 
 
+# Defective classic questions that could not be corrected (session 71): kept, never drawn.
+HIDDEN_CLASSIC = "classic_hidden"
+
+
 def _u(universe: Optional[str]) -> str:
     """Resolve the universe of a call: explicit value, else the session's active one."""
     return universe or current_universe()
@@ -776,27 +780,33 @@ class Database:
         return dict(row) if row else None
 
     def get_questions_by_ids(self, question_ids: List[str],
-                             universe: Optional[str] = None) -> List[Dict]:
+                             universe: Optional[str] = None,
+                             include_hidden: bool = False) -> List[Dict]:
         """Fetch questions by ID list, preserving the given order.
 
         Scoped to the universe: an ID from another universe is simply not
         returned, so a saved quiz/diagnostic can never be restored across universes.
+        include_hidden=True (restoring a session already started) also returns
+        classic questions hidden since then (universe 'classic_hidden'), so the
+        session resumes intact instead of being discarded.
         """
         if not question_ids:
             return []
         u = _u(universe)
+        allowed = [u, HIDDEN_CLASSIC] if (include_hidden and u == "classic") else [u]
         if self.sb:
             data = []
             for i in range(0, len(question_ids), 100):   # keeps the request URL short
                 res = (self.sb.table("questions").select("*")
-                       .eq("universe", u).in_("id", question_ids[i:i + 100]).execute())
+                       .in_("universe", allowed).in_("id", question_ids[i:i + 100]).execute())
                 data.extend(res.data or [])
         else:
             conn = _get_sqlite()
             placeholders = ",".join("?" * len(question_ids))
+            uph = ",".join("?" * len(allowed))
             cur = conn.cursor()
-            cur.execute(f"SELECT * FROM questions WHERE universe=? AND id IN ({placeholders})",
-                        [u, *question_ids])
+            cur.execute(f"SELECT * FROM questions WHERE universe IN ({uph}) AND id IN ({placeholders})",
+                        [*allowed, *question_ids])
             data = [dict(r) for r in cur.fetchall()]
             conn.close()
         id_to_q = {q["id"]: q for q in data}
@@ -1169,7 +1179,7 @@ class Database:
             question_ids = saved["question_ids"]
             if not question_ids:
                 return None
-            questions = self.get_questions_by_ids(question_ids)
+            questions = self.get_questions_by_ids(question_ids, include_hidden=True)
             if len(questions) != len(question_ids):
                 return None  # Some questions missing — unsafe to restore
             saved["diag_questions"] = questions
@@ -1291,7 +1301,7 @@ class Database:
         question_ids = saved.get("question_ids", [])
         if not question_ids:
             return None
-        questions = self.get_questions_by_ids(question_ids)
+        questions = self.get_questions_by_ids(question_ids, include_hidden=True)
         if not questions:
             return None
         saved["quiz_questions"] = questions

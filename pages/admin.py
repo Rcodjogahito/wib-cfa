@@ -74,7 +74,8 @@ try:
     by_uv = q_stats.get("by_universe", {})
     st.caption("By universe: " + " · ".join(
         f"{UNIVERSES[k]['label']} = {by_uv.get(k, 0):,}" for k in UNIVERSES
-    ))
+    ) + (f" · hidden classic (defective, kept) = {by_uv['classic_hidden']:,}"
+         if by_uv.get("classic_hidden") else ""))
 except Exception:
     st.info("Question stats unavailable.")
 
