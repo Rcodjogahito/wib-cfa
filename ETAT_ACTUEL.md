@@ -15,7 +15,7 @@
 
 **`formula_fixes.json` (18 corrections, chacune justifiée)** : errata officiels validés sur la page rendue du PDF (Quant LM1, LM5, LM6 ; FI LM6, LM7 Eq. 4, LM9, LM12) ; corrections de composition dont le sens est confirmé par le texte ou par les chiffres du module (Quant LM10 ×3 ; Economics LM8 τ ; Equities LM8 Eq. 17 ; Derivatives LM4 Eq. 7, LM5 Eq. 8-9, LM10 ratio de couverture ; Alternatives LM2 IRR).
 
-**Incident corrigé le 09/12** : trois fiches déjà en prod (Equities LM5, Derivatives LM6, Alternatives LM5) avaient une tabulation à la place de `	ext` (barre oblique mangée à l'écriture), affichée « ext » par KaTeX sans erreur. Corrigées et rechargées ; `study_check.py` refuse désormais tout caractère de contrôle dans une fiche ou un formulaire (commit de ce jour).
+**Incident corrigé le 09/12** : trois fiches déjà en prod (Equities LM5, Derivatives LM6, Alternatives LM5) avaient une tabulation à la place de `\text` (barre oblique mangée à l'écriture), affichée « ext » par KaTeX sans erreur. Corrigées et rechargées ; `study_check.py` refuse désormais tout caractère de contrôle dans une fiche ou un formulaire (commit de ce jour).
 
 **Reste** : finitions (gras de l'énoncé, formules multi-lignes) ; correction du classic (`review/classic_defects.json`) ; phase 5 (fonctions module/LOS, examens blancs 2027, ouverture publique sur accord de Codjo).
 
@@ -52,7 +52,7 @@
 - Equities LM5 : Equations 10 et 13 défectueuses (indices) laissées hors du formulaire, décrites en mots ; l'Equation 1 sert de forme générale.
 - Equities LM6 : errata FCFE (rachats et émissions hors du calcul du FCFE) appliqué ; les Equations 5 et 10 présentées comme identités d'emploi du FCFE ; phrases contredites par l'errata retirées.
 - Equities LM7 : ligne « beta = correlation » (fausse) retirée des définitions de l'Equation 31.
-- `study_check.py` : une commande, un `	ext{}` ou un espace explicite `\ ` séparent visiblement les mots dans une formule (faux positif sur l'Equation 5 d'Equities LM11).
+- `study_check.py` : une commande, un `\text{}` ou un espace explicite `\ ` séparent visiblement les mots dans une formule (faux positif sur l'Equation 5 d'Equities LM11).
 - Deux nouvelles coupures par la limite d'usage (10 puis 6 agents), reprises sans perte.
 
 **Fixed Income (19 modules)** : LM01, LM03, LM04 revus ; LM02, LM05 en vérification ; LM06-09 en rédaction ; LM10-19 à lancer. Beaucoup d'entrées d'errata sur les formules de rendement (LM07-12) : chaque formule corrigée est validée sur le texte de l'errata avant d'entrer dans `formula_fixes.json`.
