@@ -12,7 +12,7 @@ from src.adaptive import get_weighted_questions
 from src.auth import get_current_user, require_auth
 from src.database import get_db
 from src.nav import render_sidebar
-from src.universe import is_official, require_universe, source_options, topics
+from src.universe import current_universe, is_official, require_universe, source_options, topics
 from src.styles import inject_styles, render_page_header, render_question, render_explanation, question_first_line, option_label
 
 st.set_page_config(page_title="Quiz — WIB CFA", page_icon="🎯", layout="wide", initial_sidebar_state="collapsed")
@@ -24,6 +24,13 @@ if not _authed:
     st.stop()
 
 require_universe()  # restores the last universe after a server restart
+
+
+@st.cache_data(ttl=600, show_spinner=False)
+def _module_labels(topic: str) -> dict:
+    """LM number -> 'LMn · title' for a 2027 topic (from the study modules)."""
+    return {m["lm"]: f"LM{m['lm']} · {m['title']}"
+            for m in get_db().get_study_items(topic, "module", universe="2027")}
 render_sidebar()
 
 user = get_current_user()
@@ -135,6 +142,20 @@ if not state["quiz_active"]:
     with col3:
         n_questions = st.selectbox("Number of questions", [10, 20, 30], index=1)
 
+    # 2027: a topic can be narrowed to one learning module (LM)
+    module_no = None
+    _pre_lm = state.pop("quiz_preselect_lm", None)
+    if topic_choice != "All (Adaptive)" and current_universe() == "2027":
+        _mods = _module_labels(topic_choice)
+        if _mods:
+            _lm_opts = [None] + list(_mods)
+            if _pre_lm in _lm_opts:  # coming from a study note: open on its module
+                state[f"quiz_lm_{topic_choice}"] = _pre_lm
+            module_no = st.selectbox(
+                "Learning module", _lm_opts,
+                format_func=lambda x: "All modules" if x is None else _mods[x],
+                key=f"quiz_lm_{topic_choice}")
+
     source_group = None
     if source_options():
         _src_labels = {label: key for key, label in source_options()}
@@ -151,7 +172,7 @@ if not state["quiz_active"]:
                                                source_group=source_group)
         else:
             questions = db.get_questions(topic=topic, difficulty=difficulty, n=n_questions,
-                                         source_group=source_group)
+                                         source_group=source_group, module_no=module_no)
 
         if not questions:
             st.error("No questions found with these filters.")

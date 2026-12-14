@@ -69,10 +69,13 @@ def _formula_block(f) -> None:
         st.markdown(rich_md("\n".join("- " + w for w in where)))
 
 
-def _quiz_cta(topic: str) -> None:
+def _quiz_cta(topic: str, lm=None) -> None:
     st.markdown("---")
-    if st.button(f"🎯  Quiz — {topic}", width="stretch", type="primary"):
+    label = f"🎯  Quiz — {topic}" + (f" · LM{lm}" if lm is not None else "")
+    if st.button(label, width="stretch", type="primary"):
         st.session_state["quiz_preselect_topic"] = topic
+        if lm is not None:
+            st.session_state["quiz_preselect_lm"] = lm
         st.switch_page("pages/2_Quiz.py")
 
 
@@ -129,7 +132,7 @@ if current_universe() == "2027":
                 st.markdown(f"**{sec['title']}**")
                 for los in sec["los"]:
                     st.markdown(f"- {los}")
-    _quiz_cta(selected_topic)
+    _quiz_cta(selected_topic, choice)
     st.stop()
 
 note = STUDY_NOTES.get(selected_topic) if current_universe() == "classic" else None

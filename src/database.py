@@ -694,14 +694,14 @@ class Database:
     # ── Questions ──────────────────────────────────────────────────────────
 
     def _topic_question_ids(self, u: str, topic: str, difficulty: Optional[str],
-                            source_group: Optional[str]) -> List[str]:
+                            source_group: Optional[str], module_no: Optional[int] = None) -> List[str]:
         """Every question id of a topic (Supabase), cached 10 min per filter set.
 
         Sampling is done on this full id list, so every question of the topic can
         be drawn (a window read at a random offset only ever reached the first
         few hundred rows in insertion order)."""
         import time as _t
-        key = (u, topic, difficulty or "All", source_group or "all")
+        key = (u, topic, difficulty or "All", source_group or "all", module_no)
         hit = _ID_CACHE.get(key)
         if hit and _t.time() - hit[0] < _ID_CACHE_TTL:
             return hit[1]
@@ -712,6 +712,8 @@ class Database:
             if difficulty and difficulty != "All":
                 q = q.eq("difficulty", difficulty.lower())
             q = _apply_source_group(q, source_group)
+            if module_no is not None:
+                q = q.eq("module_no", int(module_no))
             page = q.order("id").range(start, start + 999).execute().data or []
             ids.extend(r["id"] for r in page)
             if len(page) < 1000:
@@ -724,17 +726,20 @@ class Database:
                       difficulty: Optional[str] = None,
                       n: Optional[int] = None,
                       universe: Optional[str] = None,
-                      source_group: Optional[str] = None) -> List[Dict]:
+                      source_group: Optional[str] = None,
+                      module_no: Optional[int] = None) -> List[Dict]:
         """Random questions of the universe.
 
         source_group: None = all sources, "official" = the official curriculum
-        questions of the universe, "wib" = every other source (WIB bank)."""
+        questions of the universe, "wib" = every other source (WIB bank).
+        module_no: only the questions of this learning module of the topic
+        (2027 universe; ignored without a topic)."""
         import random as _r
         u = _u(universe)
         if self.sb:
             if topic and topic != "All":
                 k = n if n else 400
-                ids = self._topic_question_ids(u, topic, difficulty, source_group)
+                ids = self._topic_question_ids(u, topic, difficulty, source_group, module_no)
                 data = self.get_questions_by_ids(_r.sample(ids, min(k, len(ids))), universe=u)
             else:
                 all_topics = _universe_topics(u)
@@ -750,6 +755,9 @@ class Database:
             if topic and topic != "All":
                 sql += " AND topic=?"
                 params.append(topic)
+                if module_no is not None:
+                    sql += " AND module_no=?"
+                    params.append(int(module_no))
             if difficulty and difficulty != "All":
                 sql += " AND difficulty=?"
                 params.append(difficulty.lower())
