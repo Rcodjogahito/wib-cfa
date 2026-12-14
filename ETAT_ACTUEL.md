@@ -1,13 +1,13 @@
 # ETAT ACTUEL — WIB CFA
 > Mis à jour automatiquement à la fin de chaque session Claude Code.
 
-**Date**: 2026-12-14 (session 72 suite - prod vérifiée, doublons 2027 masqués, quiz par module 2027 ; prochaine étape : examens blancs 2027)  
-**Commit**: 1e36c5e (quiz par module + correctif du sélecteur).  
+**Date**: 2026-12-14 (session 72 suite - prod vérifiée, doublons 2027 masqués, quiz par module et examens blancs 2027 ; reste : stats module/LOS éventuelles, ouverture publique sur accord de Codjo)  
+**Commit**: 0f35abe (examens blancs 2027 : choix de source + couverture des modules).  
 **Branch**: master → Streamlit Cloud (auto-deploy) ✅ opérationnelle
 
 ---
 
-## Session 72 (suite) - Vérification prod, doublons 2027, quiz par module (2026-12-14, commits a1a6094, 5121412, 1e36c5e)
+## Session 72 (suite) - Vérification prod, doublons 2027, quiz par module, examens blancs 2027 (2026-12-14, commits a1a6094, 5121412, 1e36c5e, 0f35abe)
 
 **Contrôle prod (admin, Playwright)** : quiz classic de 30 questions, 0 défaut (tableau brut, justification dans une option, erreur KaTeX, gras brut) ; 3 questions corrigées tirées et vérifiées à l'écran (663de2dd, 8d423df2, 2e40e6eb). 7 040 questions affichées : déploiement confirmé.
 
@@ -15,7 +15,9 @@
 
 **Quiz par module (2027)** : `get_questions(module_no=...)` ; dans le Quiz, un topic choisi en 2027 fait apparaître « Learning module » (All modules ou LMn et son titre, depuis `study_items`). Le bouton Quiz d'une fiche Study ouvre le quiz sur le module lu. Correctif 1e36c5e : une option `None` s'affichait « Choose an option » et le module était perdu ; « All modules » vaut désormais 0. Vérifié en local puis en prod (FI LM7 sélectionné, question tirée rattachée à LM7). 62 tests OK (`test_module_filter.py`, test 2027 dans `test_hidden_classic.py`).
 
-**Reste** : phase 5 suite : examens blancs 2027, éventuellement stats par module/LOS dans Progress ; ouverture publique sur accord de Codjo ; session de diagnostic 2027 vide du compte admin à supprimer (confirmation de Codjo).
+**Examens blancs 2027** (le programme officiel 2027 ne contient pas d'examen blanc : le simulateur tourne sur la banque 2027) : `get_exam_questions` répartit chaque topic sur ses modules (tour de rôle entre modules, questions déjà ratées en premier dans un module) et accepte un filtre de source ; le simulateur 2027 propose All sources / Official 2027 curriculum / WIB bank, la source s'affiche dans le nom de l'examen. Contrôle sur la vraie base : mock 180Q officiel seul = 180 questions distinctes, nombre exact par topic, les 102 modules représentés (2 à 3 questions max par module). Vérifié en prod (admin) : mock partiel « Official 2027 curriculum », question tirée = CFA Institute 2027, FSA LM4. Un mock non soumis n'écrit rien en base. 66 tests OK (`test_exam_spread.py`).
+
+**Reste** : éventuellement stats par module/LOS dans Progress ; ouverture publique de l'univers 2027 sur accord de Codjo ; session de diagnostic 2027 vide du compte admin à supprimer (confirmation de Codjo).
 
 ---
 
