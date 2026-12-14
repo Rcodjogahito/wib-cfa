@@ -181,9 +181,18 @@ def render_question(question_text: str) -> None:
         if first:
             st.markdown(f"**{first}**")
         if rest:
-            st.markdown(rest)
+            st.markdown(_hard_breaks(rest))
     else:
         st.markdown(f"**{safe}**")
+
+
+def _hard_breaks(text: str) -> str:
+    """Single newlines become Markdown hard breaks, so data lines of a stem
+    ('Net income: $100' / 'Depreciation: 25', 'Statement 1: ...' / 'Statement 2: ...')
+    stay on separate lines instead of merging into one paragraph. Blank lines
+    (paragraphs, tables, lists) are untouched; a table row ending in two spaces
+    still parses as a table."""
+    return re.sub(r'(?<!\n)\n(?!\n)', '  \n', text)
 
 
 def _prep_explanation_text(text: str) -> str:
@@ -195,7 +204,7 @@ def _prep_explanation_text(text: str) -> str:
     explanations increasingly contain blank-line-separated Markdown tables.
     Blank lines (real paragraph breaks) are left untouched."""
     text = fix_ligature_artifacts(text).replace('$', r'\$')
-    return re.sub(r'(?<!\n)\n(?!\n)', '  \n', text)
+    return _hard_breaks(text)
 
 
 def render_explanation(parts: list) -> None:

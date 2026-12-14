@@ -108,10 +108,14 @@ def main():
     log_path = os.path.join(OUT, "applied.json")
     log = json.load(open(log_path, encoding="utf-8")) if os.path.exists(log_path) else {}
     for qid, kind, patch in plan:
-        if qid in log:
-            continue
-        cur = sb.table("questions").select("*").eq("id", qid).execute().data[0]
         row = backup[qid]
+        if qid in log:
+            # a row already patched can still be hidden later (duplicate found across batches):
+            # the expected current state is the backup plus the patch already applied
+            if not (kind == "hide" and log[qid]["kind"] == "patch"):
+                continue
+            row = {**row, **log[qid]["update"]}
+        cur = sb.table("questions").select("*").eq("id", qid).execute().data[0]
         drift = [k for k in ALLOWED | {"universe"} if cur.get(k) != row.get(k)]
         if drift:
             print("  SKIP (changed since backup)", qid, drift)
@@ -122,7 +126,10 @@ def main():
         ok = all(after.get(k) == v for k, v in upd.items())
         print(("  OK  " if ok else "  FAIL"), kind, qid)
         if ok:
-            log[qid] = {"kind": kind, "update": upd}
+            if qid in log:  # patched earlier, hidden now: keep the patch on record
+                log[qid] = {"kind": "patch+hide", "update": {**log[qid]["update"], **upd}}
+            else:
+                log[qid] = {"kind": kind, "update": upd}
             json.dump(log, open(log_path, "w", encoding="utf-8"), ensure_ascii=False, indent=1)
     print("applied total:", len(log))
 
