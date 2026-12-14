@@ -18,6 +18,8 @@ from src.universe import UNIVERSES as _UNIVERSES, current_universe, topics as _u
 
 # Defective classic questions that could not be corrected (session 71): kept, never drawn.
 HIDDEN_CLASSIC = "classic_hidden"
+# universe -> where its questions go when taken out of the bank (row and history kept)
+HIDDEN_OF = {"classic": HIDDEN_CLASSIC, "2027": "2027_hidden"}
 
 
 def _u(universe: Optional[str]) -> str:
@@ -787,13 +789,13 @@ class Database:
         Scoped to the universe: an ID from another universe is simply not
         returned, so a saved quiz/diagnostic can never be restored across universes.
         include_hidden=True (restoring a session already started) also returns
-        classic questions hidden since then (universe 'classic_hidden'), so the
-        session resumes intact instead of being discarded.
+        questions of this universe hidden since then ('classic_hidden',
+        '2027_hidden'), so the session resumes intact instead of being discarded.
         """
         if not question_ids:
             return []
         u = _u(universe)
-        allowed = [u, HIDDEN_CLASSIC] if (include_hidden and u == "classic") else [u]
+        allowed = [u, HIDDEN_OF[u]] if (include_hidden and u in HIDDEN_OF) else [u]
         if self.sb:
             data = []
             for i in range(0, len(question_ids), 100):   # keeps the request URL short
