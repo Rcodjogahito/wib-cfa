@@ -12,7 +12,7 @@ from src.adaptive import get_exam_questions
 from src.auth import get_current_user, require_auth
 from src.database import get_db
 from src.nav import render_sidebar
-from src.universe import config as universe_config, require_universe, topics, weight_label
+from src.universe import config as universe_config, require_universe, source_options, topics, weight_label
 from src.styles import (
     inject_styles, metric_card, question_first_line,
     render_page_header, render_question, render_explanation,
@@ -104,9 +104,10 @@ MOCK_CONFIGS = {
 PASS_THRESHOLD = 70.0
 
 
-def _fetch_questions(topic_counts: dict) -> list:
-    """Fetch questions with CFA topic weights, prioritizing user's previously wrong answers."""
-    return get_exam_questions(user["id"], topic_counts, db=db)
+def _fetch_questions(topic_counts: dict, source_group=None) -> list:
+    """Fetch questions with CFA topic weights, spread across each topic's modules,
+    prioritizing the user's previously wrong answers."""
+    return get_exam_questions(user["id"], topic_counts, db=db, source_group=source_group)
 
 
 # ── Setup screen ──────────────────────────────────────────────────────────────
@@ -117,6 +118,14 @@ if "exam_active" not in state:
 if not state["exam_active"]:
     st.markdown('<div class="section-header">Choose exam mode</div>', unsafe_allow_html=True)
     st.markdown("")
+
+    exam_source, _src_label = None, ""
+    if source_options():
+        _src_labels = {label: key for key, label in source_options()}
+        _src_choice = st.radio("Questions", list(_src_labels), horizontal=True, key="exam_source_choice")
+        exam_source = _src_labels[_src_choice]
+        _src_label = "" if exam_source is None else f" · {_src_choice}"
+        st.caption("Each topic is spread across its learning modules, as in the real exam.")
 
     col1, col2 = st.columns(2)
     for col, (name, cfg) in zip([col1, col2], MOCK_CONFIGS.items()):
@@ -147,7 +156,7 @@ if not state["exam_active"]:
             )
             if st.button(f"Start {name}", key=f"start_{name}",
                          width="stretch", type="primary"):
-                questions = _fetch_questions(cfg["topic_counts"])
+                questions = _fetch_questions(cfg["topic_counts"], exam_source)
                 if len(questions) < cfg["n"]:
                     st.error(
                         f"Not enough questions in the database "
@@ -159,7 +168,7 @@ if not state["exam_active"]:
                 state.update({
                     "exam_active": True,
                     "exam_config": cfg,
-                    "exam_name": name,
+                    "exam_name": name + _src_label,
                     "exam_questions": questions,
                     "exam_idx": 0,
                     "exam_answers": {},

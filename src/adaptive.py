@@ -91,14 +91,34 @@ def get_weighted_questions(
     return unique[:n]
 
 
+def _spread_by_module(wrong: List[Dict], others: List[Dict], n: int) -> List[Dict]:
+    """Pick n questions, round-robin over learning modules (module_no) so a topic
+    is covered across its modules; inside each module, previously wrong
+    questions come first. Questions without a module form one group."""
+    groups: Dict = {}
+    for q in wrong + others:          # wrong first keeps their priority in each group
+        groups.setdefault(q.get("module_no"), []).append(q)
+    order = list(groups)
+    random.shuffle(order)
+    picked: List[Dict] = []
+    while len(picked) < n and any(groups[k] for k in order):
+        for k in order:
+            if groups[k] and len(picked) < n:
+                picked.append(groups[k].pop(0))
+    return picked
+
+
 def get_exam_questions(
     user_id: str,
     topic_counts: Dict[str, int],
     db: Optional[Database] = None,
+    source_group: Optional[str] = None,
 ) -> List[Dict]:
     """
-    Fetch questions for exam simulator respecting CFA topic counts,
-    but within each topic prioritizing questions the user has struggled with.
+    Fetch questions for exam simulator respecting CFA topic counts.
+    Within each topic the questions are spread across its learning modules,
+    and inside a module the user's previously wrong questions come first.
+    source_group: None = all sources, "official" / "wib" (see Database.get_questions).
     """
     if db is None:
         from src.database import get_db
@@ -108,18 +128,11 @@ def get_exam_questions(
 
     all_qs: List[Dict] = []
     for topic, n in topic_counts.items():
-        pool = db.get_questions(topic=topic, n=max(n * 4, 40))
-        if wrong_ids:
-            wrong_in_topic = [q for q in pool if q["id"] in wrong_ids]
-            others = [q for q in pool if q["id"] not in wrong_ids]
-            random.shuffle(wrong_in_topic)
-            random.shuffle(others)
-            selected = (wrong_in_topic + others)[:n]
-        else:
-            random.shuffle(pool)
-            selected = pool[:n]
-        # Pad if topic has fewer questions than needed
-        all_qs.extend(selected)
+        pool = db.get_questions(topic=topic, n=max(n * 6, 60), source_group=source_group)
+        random.shuffle(pool)
+        wrong_in_topic = [q for q in pool if q["id"] in wrong_ids]
+        others = [q for q in pool if q["id"] not in wrong_ids]
+        all_qs.extend(_spread_by_module(wrong_in_topic, others, n))
 
     random.shuffle(all_qs)
     return all_qs
