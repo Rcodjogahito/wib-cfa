@@ -148,13 +148,13 @@ if not state["quiz_active"]:
     if topic_choice != "All (Adaptive)" and current_universe() == "2027":
         _mods = _module_labels(topic_choice)
         if _mods:
-            _lm_opts = [None] + list(_mods)
-            if _pre_lm in _lm_opts:  # coming from a study note: open on its module
+            _lm_opts = [0] + list(_mods)  # 0 = all modules (a None option reads as "no selection")
+            if _pre_lm in _mods:  # coming from a study note: open on its module
                 state[f"quiz_lm_{topic_choice}"] = _pre_lm
             module_no = st.selectbox(
                 "Learning module", _lm_opts,
-                format_func=lambda x: "All modules" if x is None else _mods[x],
-                key=f"quiz_lm_{topic_choice}")
+                format_func=lambda x: "All modules" if x == 0 else _mods[x],
+                key=f"quiz_lm_{topic_choice}") or None
 
     source_group = None
     if source_options():
