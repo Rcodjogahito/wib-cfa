@@ -1,9 +1,21 @@
 # ETAT ACTUEL — WIB CFA
 > Mis à jour automatiquement à la fin de chaque session Claude Code.
 
-**Date**: 2026-12-14 (session 72 - correction du classic terminée : 403 questions signalées revues, doublons masqués, sauts de ligne des énoncés ; prochaine étape : phase 5)  
-**Commit**: 037db34 (correction du classic + rendu des énoncés + cache bust).  
+**Date**: 2026-12-14 (session 72 suite - prod vérifiée, doublons 2027 masqués, quiz par module 2027 ; prochaine étape : examens blancs 2027)  
+**Commit**: 1e36c5e (quiz par module + correctif du sélecteur).  
 **Branch**: master → Streamlit Cloud (auto-deploy) ✅ opérationnelle
+
+---
+
+## Session 72 (suite) - Vérification prod, doublons 2027, quiz par module (2026-12-14, commits a1a6094, 5121412, 1e36c5e)
+
+**Contrôle prod (admin, Playwright)** : quiz classic de 30 questions, 0 défaut (tableau brut, justification dans une option, erreur KaTeX, gras brut) ; 3 questions corrigées tirées et vérifiées à l'écran (663de2dd, 8d423df2, 2e40e6eb). 7 040 questions affichées : déploiement confirmé.
+
+**Doublons de l'univers 2027** : migration `20261214120000_hidden_2027.sql` (appliquée) : `universe` accepte `2027_hidden`, même règle que `classic_hidden` (ligne et historique conservés, jamais tirée, une session déjà commencée la restaure : `HIDDEN_OF` dans `database.py`). `dedup.py --universe 2027` : **12 doublons masqués** (copie liée à une question classic vérifiée gardée en priorité), trace `dedup_applied_2027.json` ; nouvelle passe : 0. Univers 2027 : 8 158 questions tirables. Page admin : compte des masquées par univers.
+
+**Quiz par module (2027)** : `get_questions(module_no=...)` ; dans le Quiz, un topic choisi en 2027 fait apparaître « Learning module » (All modules ou LMn et son titre, depuis `study_items`). Le bouton Quiz d'une fiche Study ouvre le quiz sur le module lu. Correctif 1e36c5e : une option `None` s'affichait « Choose an option » et le module était perdu ; « All modules » vaut désormais 0. Vérifié en local puis en prod (FI LM7 sélectionné, question tirée rattachée à LM7). 62 tests OK (`test_module_filter.py`, test 2027 dans `test_hidden_classic.py`).
+
+**Reste** : phase 5 suite : examens blancs 2027, éventuellement stats par module/LOS dans Progress ; ouverture publique sur accord de Codjo ; session de diagnostic 2027 vide du compte admin à supprimer (confirmation de Codjo).
 
 ---
 
@@ -17,7 +29,7 @@
 
 **Doublons** : contrôle entre lots (22 copies masquées, une conservée par groupe, la plus complète) puis `dedup.py` sur tout le classic en ligne (même énoncé, mêmes options, même réponse, aucun conflit de réponse) : **93 doublons masqués** (89 groupes), trace `dedup_applied.json`. Nouvelle passe : 0 doublon restant. Classic en ligne : 7 133 → 7 040 questions ; `classic_hidden` : 209.
 
-**Univers 2027** : 3 copies phase 3 de questions corrigées gardaient l'ancien texte ; correction reportée (`applied_2027_copies.json`). Reste dans 2027 : 12 paires de doublons hérités du classic (pas encore de mécanisme de masquage propre à 2027).
+**Univers 2027** : 3 copies phase 3 de questions corrigées gardaient l'ancien texte ; correction reportée (`applied_2027_copies.json`). Les 12 paires de doublons hérités du classic ont été masquées ensuite (voir session 72 suite).
 
 **Rendu** (`src/styles.py`, `_hard_breaks`) : dans un énoncé classic, un simple retour à la ligne devient un saut de ligne Markdown (lignes de données « Net income: $100 », « Statement 1 / 2 » ne fusionnent plus en un paragraphe, ~250 énoncés concernés) ; tableaux et listes inchangés. 60 tests OK (`tests/test_stem_breaks.py`, 5 nouveaux) ; 133 tableaux des corrections parsés en `<table>` ; contrôle visuel local (Playwright) de 6 questions corrigées.
 
