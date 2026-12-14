@@ -1,9 +1,27 @@
 # ETAT ACTUEL — WIB CFA
 > Mis à jour automatiquement à la fin de chaque session Claude Code.
 
-**Date**: 2026-12-09 (session 71 - finitions faites : gras de l'énoncé harmonisé, formules multi-lignes ; prochaine étape : correction du classic puis phase 5)  
-**Commit**: adb1930 (finitions) + ddd2dab (cache bust).  
-**Branch**: master → Streamlit Cloud (auto-deploy) ✅ opérationnelle, vérifiée en direct (Playwright, 2026-12-09)
+**Date**: 2026-12-14 (session 72 - correction du classic terminée : 403 questions signalées revues, doublons masqués, sauts de ligne des énoncés ; prochaine étape : phase 5)  
+**Commit**: 037db34 (correction du classic + rendu des énoncés + cache bust).  
+**Branch**: master → Streamlit Cloud (auto-deploy) ✅ opérationnelle
+
+---
+
+## Session 72 - Correction du classic terminée (2026-12-14, commit 037db34 ; travail commencé le 09/12, commit d56ac51)
+
+**Périmètre** : les 403 questions de `classic_defects.json` (données manquantes, textes abîmés, explications d'une autre question, réponses fausses ou douteuses), en 41 lots de 10 (`data/classic_fix/batches/`, hors git).
+
+**Méthode** (`scripts/classic_fix/`) : `build.py` (sauvegarde `backup_2026-12-09.json` + rendu PNG des pages sources) ; un agent relecteur par lot (`INSTRUCTIONS.md` : transcription mot à mot depuis l'image de la page, clé changée seulement si la clé source ET un recalcul indépendant concordent, sinon `unfixable`) ; relecture de chaque proposition par la session principale (`review.py show/accept/hide/patch`, mes retouches dans `data/classic_fix/own/`) ; `apply.py --apply` (écriture seulement si la ligne est encore identique à la sauvegarde, relecture après écriture, trace `applied.json`).
+
+**Résultat (403/403 traitées)** : **255 corrigées** en ligne, **116 masquées** (`universe = 'classic_hidden'` : ligne et historique conservés, jamais tirées ; dont 14 corrigées puis masquées comme doublons), 32 sans défaut réel (31 `no_defect` + 1 faux positif). Relecture des 371 lignes écrites : 0 écart. Une vingtaine de clés changées (ex. 7d1ee078 A→C, 53771255 B→C, 3238a638 A→B, b80da003 A→C, 5aa9ec39 C→A, 68512cea B→A), chacune justifiée par la clé source + recalcul. Coquilles de la source corrigées par la session principale et tracées dans `review.json` (ex. Gupta→Shah, chiffres faux de la ligne Sequence 2, 0.4960→0.0496, signe ≠ perdu, « limit order », billions→millions).
+
+**Doublons** : contrôle entre lots (22 copies masquées, une conservée par groupe, la plus complète) puis `dedup.py` sur tout le classic en ligne (même énoncé, mêmes options, même réponse, aucun conflit de réponse) : **93 doublons masqués** (89 groupes), trace `dedup_applied.json`. Nouvelle passe : 0 doublon restant. Classic en ligne : 7 133 → 7 040 questions ; `classic_hidden` : 209.
+
+**Univers 2027** : 3 copies phase 3 de questions corrigées gardaient l'ancien texte ; correction reportée (`applied_2027_copies.json`). Reste dans 2027 : 12 paires de doublons hérités du classic (pas encore de mécanisme de masquage propre à 2027).
+
+**Rendu** (`src/styles.py`, `_hard_breaks`) : dans un énoncé classic, un simple retour à la ligne devient un saut de ligne Markdown (lignes de données « Net income: $100 », « Statement 1 / 2 » ne fusionnent plus en un paragraphe, ~250 énoncés concernés) ; tableaux et listes inchangés. 60 tests OK (`tests/test_stem_breaks.py`, 5 nouveaux) ; 133 tableaux des corrections parsés en `<table>` ; contrôle visuel local (Playwright) de 6 questions corrigées.
+
+**Reste** : phase 5 (fonctions module/LOS, examens blancs 2027, doublons de l'univers 2027, ouverture publique sur accord de Codjo) ; session de diagnostic 2027 vide du compte admin à supprimer (confirmation de Codjo) ; contrôle visuel en prod connecté (admin) des questions corrigées à faire à la prochaine session.
 
 ---
 
