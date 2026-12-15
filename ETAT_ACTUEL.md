@@ -1,9 +1,30 @@
 # ETAT ACTUEL — WIB CFA
 > Mis à jour automatiquement à la fin de chaque session Claude Code.
 
-**Date**: 2026-12-15 (session 72 fin - univers 2027 ouvert à tous les utilisateurs, phase 5 terminée ; plus rien en attente)  
-**Commit**: 3acc49c (ouverture publique de l'univers 2027).  
+**Date**: 2026-12-15 (session 72 fin - vérification complète en prod : 4 bugs trouvés et corrigés, passage final 0 échec sur 27 contrôles)  
+**Commit**: e88e2f0 (dernier correctif) + script de vérification `scripts/prod_sweep/`.  
 **Branch**: master → Streamlit Cloud (auto-deploy) ✅ opérationnelle
+
+---
+
+## Session 72 (vérification) - Contrôle complet en prod, 4 bugs corrigés (2026-12-15, commits 9ea978f, f8c4452, d136f95, e88e2f0)
+
+**Demande de Codjo** : vérifier que tout fonctionne et qu'il n'y a pas d'erreur.
+
+**Méthode** : 74 tests automatiques ; contrôles de cohérence en base (clés, options, énoncés, explications, orphelins : 0 défaut dans les 4 univers ; 6 questions 2027 sans module, choix documenté de la phase 3) ; conseillers Supabase ; parcours réel en prod (`scripts/prod_sweep/sweep.py`, Playwright, compte jetable non admin `auditbotzz` supprimé après chaque passage) dans les deux univers : sélecteur, diagnostic de 30 questions, accueil, Study (module, formules, formulaire), Quiz 10 questions jusqu'aux résultats, 8 flashcards notées, examen partiel soumis, Progress ; sur chaque page : exceptions Streamlit, erreurs KaTeX, `$$` et `**` bruts.
+
+**Bugs trouvés et corrigés** (chacun avec un test qui échoue sur l'ancien code) :
+1. **Accueil après le diagnostic** (d136f95, présent depuis le 29/11) : une variable locale `topics` (radar) masquait la fonction `topics()` ; « Detailed progress » et la suite plantaient (TypeError) pour tout utilisateur ayant fini son diagnostic, dans les deux univers. Aucun utilisateur réel touché (aucun diagnostic terminé en base).
+2. **Flashcards à formule (2027)** (f8c4452) : une carte KaTeX retournée n'avait aucun bouton de notation, l'utilisateur restait bloqué sur la carte.
+3. **Fin d'un paquet de flashcards** (f8c4452) : écran de fin en erreur (deux boutons « New session » sans clé).
+4. **Résultats du diagnostic** (9ea978f) : noms de topics affichés avec `**` bruts dans l'encadré « Recommended focus areas » (Markdown dans du HTML) ; passés en `<b>`.
+Une régression de ma part (renommage incomplet dans les résultats d'examen, d136f95) a été détectée par le passage suivant et corrigée (e88e2f0), test ajouté.
+
+**Passage final sur e88e2f0 : 0 échec sur 27 contrôles**, base propre ensuite (9 utilisateurs réels, 0 orphelin).
+
+**Conseillers Supabase (non bloquants, non modifiés)** : extension `pg_net` dans le schéma public ; protection des mots de passe divulgués désactivée (l'app n'utilise pas Supabase Auth) ; une politique RLS de `user_flashcard_state` réévaluée par ligne (impact nul à ce volume) ; 2 index inutilisés.
+
+**Notes** : les pages internes s'ouvrent barre latérale repliée (voulu) ; ne pas pousser pendant un passage du script (le redéploiement coupe la session).
 
 ---
 
