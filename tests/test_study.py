@@ -108,14 +108,21 @@ def test_study_formula_sheet(env):
     assert "formula sheet" in txt and "Zeta ratio" in txt
 
 
-def test_flashcards_module_filter_and_reveal(env):
+@pytest.mark.parametrize("mode", ["Free review", "Leitner mode (adaptive)"])
+def test_flashcards_module_filter_and_reveal(env, mode):
     _, admin = env
-    at = _run("pages/3_Flashcards.py", admin, fc_topic=TOPIC, fc_mode="Free review", fc_lm=1,
+    at = _run("pages/3_Flashcards.py", admin, fc_topic=TOPIC, fc_mode=mode, fc_lm=1,
               fc_kind="Formulas")
     assert len(at.session_state["fc_cards"]) == 1
     at.button[[b.label for b in at.button].index("Reveal")].click().run()
     assert not at.exception
     assert "$$" in _text(at)
+    # a flipped formula (KaTeX) card can be rated (session 72: buttons were missing)
+    labels = [b.label for b in at.button]
+    assert {"I knew it ✓", "Study more", "Skip →"} <= set(labels), labels
+    at.button[labels.index("I knew it ✓")].click().run()
+    assert not at.exception
+    assert at.session_state["fc_knew"] == 1 and at.session_state["fc_idx"] == 1
 
 
 def test_progress_module_mastery_and_quiz_link(env):

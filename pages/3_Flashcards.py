@@ -181,7 +181,7 @@ if mode == "Leitner mode (adaptive)" and "fc_cards" not in state:
         )
 
 st.divider()
-if st.button("New session", width="stretch", type="secondary"):
+if st.button("New session", width="stretch", type="secondary", key="fc_new_top"):
     _clear_session()
     st.rerun()
 
@@ -314,7 +314,7 @@ if idx >= total:
                 )
 
     btn1, btn2 = st.columns(2)
-    if btn1.button("New session", width="stretch"):
+    if btn1.button("New session", width="stretch", key="fc_new_end"):  # top button has the same label
         _clear_session()
         st.rerun()
     if btn2.button("View progress", width="stretch"):
@@ -366,7 +366,7 @@ if rich_card:
         st.stop()
 
 if rich_card:
-    pass
+    pass  # front and back rendered above (KaTeX)
 elif not flipped:
     st.markdown(
         f'<div class="flashcard-front">'
@@ -402,6 +402,8 @@ else:
         unsafe_allow_html=True,
     )
 
+# Rating: every flipped card, plain (HTML) or rich (KaTeX)
+if flipped:
     st.markdown("---")
 
     # Next-box preview for Leitner mode
