@@ -177,3 +177,19 @@ def test_switch_request_survives_on_inner_page(env):
     assert "universe" not in at.session_state  # sent to the selector, not auto-restored
     keys = [b.key for b in at.button if b.key and b.key.startswith("open_universe_")]
     assert sorted(keys) == ["open_universe_2027", "open_universe_classic"]
+
+
+def test_diagnostic_results_focus_areas_bold_html(env):
+    """The 'Recommended focus areas' box is HTML: topic names in <b>, never raw **."""
+    db, _, _ = env
+    fresh = db.get_or_create_user(f"diag{uuid.uuid4().hex[:4]}cd", "Diag")
+    from src.universe import topics
+    qs = []
+    for t in topics("2027"):
+        qs += [q for q in db.get_questions(topic=t, n=3, universe="2027")]
+    answers = [{"question_id": q["id"], "topic": q["topic"], "selected": "B", "correct": False} for q in qs]
+    at = _run("streamlit_app.py", fresh, universe="2027", diag_questions=qs, diag_answers=answers,
+              diag_answered_set=set(range(len(qs))), diag_idx=len(qs), diag_start=0.0)
+    box = [m.value for m in at.markdown if "Recommended focus areas" in str(m.value)]
+    assert box, "focus box not rendered"
+    assert "<b>" in box[0] and "**" not in box[0]

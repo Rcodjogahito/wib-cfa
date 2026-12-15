@@ -8,6 +8,8 @@ import time
 import traceback as _tb
 
 import plotly.graph_objects as go
+import html as _html
+
 import streamlit as st
 
 st.set_page_config(
@@ -327,7 +329,8 @@ def _finish_diagnostic(qs, answers):
         key=lambda x: x[1]
     )
     if weak_list:
-        weak_names = ", ".join(f"**{t}** ({pct:.0f}%)" for t, pct in weak_list[:3])
+        # inside an HTML block Markdown is not parsed: bold with <b>, text escaped
+        weak_names = ", ".join(f"<b>{_html.escape(t)}</b> ({pct:.0f}%)" for t, pct in weak_list[:3])
         st.markdown(
             f'<div style="background:rgba(201,168,76,0.08);border-left:3px solid #C9A84C;'
             f'border-radius:6px;padding:0.9rem 1.1rem;margin:1rem 0;">'
