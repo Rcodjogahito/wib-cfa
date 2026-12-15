@@ -129,8 +129,8 @@ UNIVERSES: Dict[str, Dict] = {
         "curriculum": "2027 curriculum",
         "description": "Built from the official 2027 curriculum: new topic names and weights, "
                        "rewritten Quant, Equities and Ethics.",
-        # Hidden (admin only) until the 2027 bank is imported and validated.
-        "public": False,
+        # Public since 2026-12-15 (bank, notes, mocks validated; opened with Codjo's agreement).
+        "public": True,
         # official curriculum questions carry this source; the others are the WIB bank
         "official_source": "CFA Institute 2027 Curriculum",
         "topics": _TOPICS_2027,

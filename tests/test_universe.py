@@ -75,12 +75,12 @@ def test_2027_config_official_values():
         "Derivatives": (6, 9), "Alternative Investments": (6, 9),
         "Portfolio Construction": (8, 12),
     }
-    assert u["public"] is False  # hidden until the 2027 bank is validated
+    assert u["public"] is True  # opened to every user on 2026-12-15
 
 
 def test_availability():
     from src.universe import available_universes
-    assert available_universes("someone") == ["classic"]
+    assert available_universes("someone") == ["classic", "2027"]
     assert available_universes("samto") == ["classic", "2027"]
 
 

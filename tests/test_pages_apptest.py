@@ -75,12 +75,16 @@ def _text(at):
     return "\n".join(str(p) for p in parts)
 
 
-def test_non_admin_goes_straight_to_classic(env):
+def test_non_admin_sees_both_universes(env):
+    """2027 is public since 2026-12-15: every user chooses between the two."""
     _, _, other = env
     at = _run("streamlit_app.py", other)
-    assert at.session_state["universe"] == "classic"
-    assert not [b for b in at.button if b.key and b.key.startswith("open_universe_")]
-    assert "2027" not in _text(at).replace("2026", "")  # no 2027 card for non-admin
+    keys = sorted(b.key for b in at.button if b.key and b.key.startswith("open_universe_"))
+    assert keys == ["open_universe_2027", "open_universe_classic"]
+    assert "ADMIN PREVIEW" not in _text(at)
+    at.button(key="open_universe_2027").click().run()
+    assert not at.exception
+    assert at.session_state["universe"] == "2027"
 
 
 def test_admin_sees_selector_with_both_universes(env):
@@ -88,7 +92,7 @@ def test_admin_sees_selector_with_both_universes(env):
     at = _run("streamlit_app.py", admin)
     keys = sorted(b.key for b in at.button if b.key and b.key.startswith("open_universe_"))
     assert keys == ["open_universe_2027", "open_universe_classic"]
-    assert "ADMIN PREVIEW" in _text(at)
+    assert "ADMIN PREVIEW" not in _text(at)  # both universes are public
     at.button(key="open_universe_2027").click().run()
     assert not at.exception
     assert at.session_state["universe"] == "2027"
