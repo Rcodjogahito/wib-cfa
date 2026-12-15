@@ -1,9 +1,21 @@
 # ETAT ACTUEL — WIB CFA
 > Mis à jour automatiquement à la fin de chaque session Claude Code.
 
-**Date**: 2026-12-15 (session 72 suite - phase 5 fonctionnelle terminée : quiz par module, examens blancs 2027, maîtrise par module dans Progress ; reste : ouverture publique de 2027 sur accord de Codjo)  
-**Commit**: 85098bf (Progress : maîtrise par module).  
+**Date**: 2026-12-15 (session 72 fin - univers 2027 ouvert à tous les utilisateurs, phase 5 terminée ; plus rien en attente)  
+**Commit**: 3acc49c (ouverture publique de l'univers 2027).  
 **Branch**: master → Streamlit Cloud (auto-deploy) ✅ opérationnelle
+
+---
+
+## Session 72 (fin) - Univers 2027 ouvert au public (2026-12-15, commit 3acc49c)
+
+**Accord de Codjo (15/12)** pour les deux points en attente.
+
+**Ouverture publique** : `UNIVERSES["2027"]["public"] = True`. Après connexion, chaque utilisateur choisit entre classic et 2027 (sélecteur à deux cartes, sans badge ADMIN PREVIEW ; dernier univers restauré sur les pages internes ; bouton de changement dans la barre latérale). Historique classic des utilisateurs inchangé. Tests mis à jour (`test_non_admin_sees_both_universes`), 68 OK. Vérifié en prod avec un compte jetable non admin (`auditbotzz`) : 2 cartes, ouverture de 2027 sur le diagnostic initial, aucune erreur ; compte et sa ligne `user_universes` supprimés ensuite (0 orphelin).
+
+**Session de diagnostic 2027 vide supprimée** : ligne `user_sessions` 203f7c0f (`diag_progress` du compte admin, question 0, aucune réponse, 01/12). Plus aucune session 2027 en base. Note : `domain_scores_json` contient du JSON encodé en chaîne, lire avec `(domain_scores_json #>> '{}')::jsonb`.
+
+**Reste** : rien en attente. Phase 5 terminée.
 
 ---
 
@@ -19,7 +31,7 @@
 
 **Maîtrise par module (Progress, 2027)** : `get_module_stats` (réponses et bonnes réponses par topic et LM, depuis `user_attempts`, questions masquées comprises) ; section « Mastery by learning module » : 5 modules les plus faibles (au moins 5 réponses, sous 70 %) avec un bouton Quiz qui ouvre le quiz sur ce module, et tableau de tous les modules d'un topic (barre de score, modules non commencés à 0). Tests SQLite + AppTest (dont le passage au Quiz sur le bon module) ; 68 tests OK. En prod : section affichée sans erreur (aucune réponse 2027 enregistrée pour l'instant, message d'invitation). Note : le classic n'a pas de numéro de module, la section est réservée à 2027.
 
-**Reste** : ouverture publique de l'univers 2027 sur accord de Codjo ; session de diagnostic 2027 vide du compte admin à supprimer (confirmation de Codjo). Le dépôt reçoit un commit automatique hebdomadaire (heartbeat) : faire `git pull --rebase` avant de pousser.
+**Reste** (réglé en session 72 fin) : ouverture publique, session de diagnostic vide. Le dépôt reçoit un commit automatique hebdomadaire (heartbeat) : faire `git pull --rebase` avant de pousser.
 
 ---
 
