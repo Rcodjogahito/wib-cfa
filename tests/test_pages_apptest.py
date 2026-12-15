@@ -193,3 +193,19 @@ def test_diagnostic_results_focus_areas_bold_html(env):
     box = [m.value for m in at.markdown if "Recommended focus areas" in str(m.value)]
     assert box, "focus box not rendered"
     assert "<b>" in box[0] and "**" not in box[0]
+
+
+@pytest.mark.parametrize("universe", ["classic", "2027"])
+def test_home_dashboard_after_diagnostic(env, universe):
+    """The dashboard (shown once the diagnostic is done) runs to the end.
+    Session 72: a local list named `topics` shadowed topics() and crashed it."""
+    db, _, _ = env
+    done = db.get_or_create_user(f"dash{uuid.uuid4().hex[:4]}ef", "Dash")
+    from src.universe import topics
+    for t in topics(universe):
+        db.update_progress(done["id"], t, 1, 3, universe=universe)
+    db.set_diagnostic_result(done["id"], 33.3, universe=universe)
+    at = _run("streamlit_app.py", done, universe=universe,
+              diagnostic_done=True, diagnostic_score=33.3)
+    txt = _text(at)
+    assert "Detailed progress" in txt and "30-day program" in txt

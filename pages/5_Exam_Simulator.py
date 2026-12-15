@@ -305,11 +305,11 @@ if state.get("exam_submitted"):
     st.markdown("---")
     st.markdown('<div class="section-header">Results by topic</div>', unsafe_allow_html=True)
 
-    topics = list(topic_results.keys())
-    scores_vals = [domain_scores.get(t, 0) for t in topics]
+    result_topics = list(topic_results.keys())  # keep topics() callable
+    scores_vals = [domain_scores.get(t, 0) for t in result_topics]
 
     fig = go.Figure(go.Bar(
-        x=topics,
+        x=result_topics,
         y=scores_vals,
         marker_color=["#1B7F4F" if s >= 70 else ("#C9A84C" if s >= 50 else "#B52B2B")
                       for s in scores_vals],

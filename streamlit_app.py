@@ -553,9 +553,9 @@ col_left, col_right = st.columns([3, 2])
 
 with col_left:
     st.markdown('<div class="section-header">Mastery by topic</div>', unsafe_allow_html=True)
-    topics = list(mastery.keys())
-    values = [mastery[t] for t in topics]
-    short = [t.split(" ")[0] for t in topics]
+    radar_topics = list(mastery.keys())  # not "topics": that name is the imported function
+    values = [mastery[t] for t in radar_topics]
+    short = [t.split(" ")[0] for t in radar_topics]
 
     fig = go.Figure(go.Scatterpolar(
         r=values + [values[0]],
