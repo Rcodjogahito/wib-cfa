@@ -328,8 +328,8 @@ if state.get("exam_submitted"):
     )
     st.plotly_chart(fig, width="stretch")
 
-    cols = st.columns(min(5, len(topics)))
-    for i, t in enumerate(topics):
+    cols = st.columns(min(5, len(result_topics)))
+    for i, t in enumerate(result_topics):
         cols[i % len(cols)].markdown(
             metric_card(f"{domain_scores.get(t, 0):.0f}%", t.split(" ")[0]),
             unsafe_allow_html=True,

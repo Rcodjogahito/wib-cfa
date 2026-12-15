@@ -209,3 +209,23 @@ def test_home_dashboard_after_diagnostic(env, universe):
               diagnostic_done=True, diagnostic_score=33.3)
     txt = _text(at)
     assert "Detailed progress" in txt and "30-day program" in txt
+
+
+@pytest.mark.parametrize("universe", ["classic", "2027"])
+def test_exam_results_screen(env, universe):
+    """The results screen of a submitted mock runs to the end (topic cards
+    included; session 72: a half-done rename crashed it)."""
+    db, admin, _ = env
+    from src.universe import topics
+    qs = []
+    for t in topics(universe):
+        qs += db.get_questions(topic=t, n=1, universe=universe)
+    cfg = {"n": len(qs), "sessions": 1, "session_duration_sec": 600,
+           "session_type": "mock_partial", "topic_counts": {}}
+    at = _run("pages/5_Exam_Simulator.py", admin, universe=universe,
+              exam_active=True, exam_submitted=True, exam_questions=qs,
+              exam_answers={0: "A", 1: "B"}, exam_config=cfg, exam_name="Mock test",
+              exam_idx=0, exam_flagged=set(), exam_phase=1, exam_start=0.0,
+              exam_session1_start=0.0, exam_session2_start=None, exam_saved=False)
+    txt = _text(at)
+    assert "Results by topic" in txt
