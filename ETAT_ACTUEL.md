@@ -1,13 +1,13 @@
 # ETAT ACTUEL — WIB CFA
 > Mis à jour automatiquement à la fin de chaque session Claude Code.
 
-**Date**: 2026-12-14 (session 72 suite - prod vérifiée, doublons 2027 masqués, quiz par module et examens blancs 2027 ; reste : stats module/LOS éventuelles, ouverture publique sur accord de Codjo)  
-**Commit**: 0f35abe (examens blancs 2027 : choix de source + couverture des modules).  
+**Date**: 2026-12-15 (session 72 suite - phase 5 fonctionnelle terminée : quiz par module, examens blancs 2027, maîtrise par module dans Progress ; reste : ouverture publique de 2027 sur accord de Codjo)  
+**Commit**: 85098bf (Progress : maîtrise par module).  
 **Branch**: master → Streamlit Cloud (auto-deploy) ✅ opérationnelle
 
 ---
 
-## Session 72 (suite) - Vérification prod, doublons 2027, quiz par module, examens blancs 2027 (2026-12-14, commits a1a6094, 5121412, 1e36c5e, 0f35abe)
+## Session 72 (suite) - Vérification prod, doublons 2027, quiz par module, examens blancs 2027, maîtrise par module (2026-12-14/15, commits a1a6094, 5121412, 1e36c5e, 0f35abe, 85098bf)
 
 **Contrôle prod (admin, Playwright)** : quiz classic de 30 questions, 0 défaut (tableau brut, justification dans une option, erreur KaTeX, gras brut) ; 3 questions corrigées tirées et vérifiées à l'écran (663de2dd, 8d423df2, 2e40e6eb). 7 040 questions affichées : déploiement confirmé.
 
@@ -17,7 +17,9 @@
 
 **Examens blancs 2027** (le programme officiel 2027 ne contient pas d'examen blanc : le simulateur tourne sur la banque 2027) : `get_exam_questions` répartit chaque topic sur ses modules (tour de rôle entre modules, questions déjà ratées en premier dans un module) et accepte un filtre de source ; le simulateur 2027 propose All sources / Official 2027 curriculum / WIB bank, la source s'affiche dans le nom de l'examen. Contrôle sur la vraie base : mock 180Q officiel seul = 180 questions distinctes, nombre exact par topic, les 102 modules représentés (2 à 3 questions max par module). Vérifié en prod (admin) : mock partiel « Official 2027 curriculum », question tirée = CFA Institute 2027, FSA LM4. Un mock non soumis n'écrit rien en base. 66 tests OK (`test_exam_spread.py`).
 
-**Reste** : éventuellement stats par module/LOS dans Progress ; ouverture publique de l'univers 2027 sur accord de Codjo ; session de diagnostic 2027 vide du compte admin à supprimer (confirmation de Codjo).
+**Maîtrise par module (Progress, 2027)** : `get_module_stats` (réponses et bonnes réponses par topic et LM, depuis `user_attempts`, questions masquées comprises) ; section « Mastery by learning module » : 5 modules les plus faibles (au moins 5 réponses, sous 70 %) avec un bouton Quiz qui ouvre le quiz sur ce module, et tableau de tous les modules d'un topic (barre de score, modules non commencés à 0). Tests SQLite + AppTest (dont le passage au Quiz sur le bon module) ; 68 tests OK. En prod : section affichée sans erreur (aucune réponse 2027 enregistrée pour l'instant, message d'invitation). Note : le classic n'a pas de numéro de module, la section est réservée à 2027.
+
+**Reste** : ouverture publique de l'univers 2027 sur accord de Codjo ; session de diagnostic 2027 vide du compte admin à supprimer (confirmation de Codjo). Le dépôt reçoit un commit automatique hebdomadaire (heartbeat) : faire `git pull --rebase` avant de pousser.
 
 ---
 
