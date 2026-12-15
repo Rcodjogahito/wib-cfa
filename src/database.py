@@ -1082,6 +1082,43 @@ class Database:
         conn.close()
         return [r[0] for r in rows]
 
+    def get_module_stats(self, user_id: str, universe: Optional[str] = None) -> Dict:
+        """{(topic, module_no): {"attempted": n, "correct": k}} from every answer the
+        user gave in the universe (questions hidden since then included)."""
+        u = _u(universe)
+        attempts: List[Dict] = []
+        if self.sb:
+            start = 0
+            while True:
+                page = (self.sb.table("user_attempts").select("id,question_id,is_correct")
+                        .eq("user_id", user_id).eq("universe", u)
+                        .order("id").range(start, start + 999).execute().data or [])
+                attempts += page
+                if len(page) < 1000:
+                    break
+                start += 1000
+        else:
+            conn = _get_sqlite()
+            cur = conn.cursor()
+            cur.execute("SELECT question_id, is_correct FROM user_attempts WHERE user_id=? AND universe=?",
+                        (user_id, u))
+            attempts = [dict(r) for r in cur.fetchall()]
+            conn.close()
+        if not attempts:
+            return {}
+        ids = list({a["question_id"] for a in attempts if a.get("question_id")})
+        where = {q["id"]: (q.get("topic"), q.get("module_no"))
+                 for q in self.get_questions_by_ids(ids, universe=u, include_hidden=True)}
+        stats: Dict = {}
+        for a in attempts:
+            key = where.get(a.get("question_id"))
+            if not key or key[1] is None:
+                continue
+            s = stats.setdefault(key, {"attempted": 0, "correct": 0})
+            s["attempted"] += 1
+            s["correct"] += 1 if a.get("is_correct") else 0
+        return stats
+
     # ── Diagnostic progress (in-progress persistence) ─────────────────────
 
     def save_diagnostic_progress(self, user_id: str, diag_idx: int,

@@ -9,7 +9,7 @@ import streamlit as st
 from src.auth import get_current_user, require_auth
 from src.database import get_db
 from src.nav import render_sidebar
-from src.universe import require_universe, topics, weight_label
+from src.universe import current_universe, require_universe, topics, weight_label
 from src.progress import compute_mastery_map, readiness_score, weak_topics
 from src.styles import inject_styles, metric_card, render_page_header
 
@@ -163,6 +163,49 @@ for i, topic in enumerate(topics()):
             unsafe_allow_html=True,
         )
         st.progress(pct / 100)
+
+# ── Mastery by learning module (2027) ─────────────────────────────────────────
+
+if current_universe() == "2027":
+    _mod_stats = db.get_module_stats(user["id"])
+    st.markdown("---")
+    st.markdown('<div class="section-header">Mastery by learning module</div>', unsafe_allow_html=True)
+    if not _mod_stats:
+        st.info("Answer questions in the Quiz or the Exam Simulator to see your score per module.")
+    else:
+        _titles = {}
+        for _t in topics():
+            for _m in db.get_study_items(_t, "module", universe="2027"):
+                _titles[(_t, _m["lm"])] = _m["title"]
+
+        def _pct(v):
+            return v["correct"] / v["attempted"] * 100
+
+        _weak = sorted(((k, v) for k, v in _mod_stats.items() if v["attempted"] >= 5 and _pct(v) < 70),
+                       key=lambda kv: (_pct(kv[1]), -kv[1]["attempted"]))[:5]
+        if _weak:
+            st.markdown("**Weakest modules** (at least 5 answers, below 70%)")
+            for (_t, _lm), _v in _weak:
+                _c1, _c2 = st.columns([4, 1])
+                _c1.markdown(f"{_t} · LM{_lm} {_titles.get((_t, _lm), '')} : "
+                             f"**{_pct(_v):.0f}%** ({_v['correct']}/{_v['attempted']})")
+                if _c2.button("Quiz", key=f"weak_quiz_{_t}_{_lm}", width="stretch"):
+                    st.session_state["quiz_preselect_topic"] = _t
+                    st.session_state["quiz_preselect_lm"] = _lm
+                    st.switch_page("pages/2_Quiz.py")
+        _sel = st.selectbox("Topic", topics(), key="progress_module_topic")
+        _rows = []
+        for (_t, _lm), _title in sorted(_titles.items(), key=lambda kv: kv[0][1]):
+            if _t != _sel:
+                continue
+            _v = _mod_stats.get((_t, _lm))
+            _rows.append({"Module": f"LM{_lm} · {_title}",
+                          "Answered": _v["attempted"] if _v else 0,
+                          "Correct": _v["correct"] if _v else 0,
+                          "Score": round(_pct(_v)) if _v else None})
+        st.dataframe(_rows, hide_index=True, width="stretch",
+                     column_config={"Score": st.column_config.ProgressColumn(
+                         "Score", format="%d%%", min_value=0, max_value=100)})
 
 st.markdown("---")
 

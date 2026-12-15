@@ -116,3 +116,37 @@ def test_flashcards_module_filter_and_reveal(env):
     at.button[[b.label for b in at.button].index("Reveal")].click().run()
     assert not at.exception
     assert "$$" in _text(at)
+
+
+def test_progress_module_mastery_and_quiz_link(env):
+    """Session 72: Progress (2027) shows the score per module; a weak module's
+    Quiz button opens the quiz on that module."""
+    db, admin = env
+    path = os.environ["WIB_SQLITE_PATH"]
+    conn = sqlite3.connect(path)
+    qids = {1: [], 2: []}
+    for lm in (1,) * 6 + (2,) * 2:
+        qid = str(uuid.uuid4())
+        qids[lm].append(qid)
+        conn.execute(
+            "INSERT INTO questions (id,topic,difficulty,question_en,option_a,option_b,option_c,"
+            "correct_answer,source,universe,module_no) VALUES (?,?,?,?,?,?,?,?,?,?,?)",
+            (qid, TOPIC, "medium", f"Synthetic question LM{lm}", "a", "b", "c", "A", "Kaplan", "2027", lm))
+    conn.commit()
+    conn.close()
+    for i, qid in enumerate(qids[1]):                  # LM1: 2/6 correct -> weak
+        db.save_attempt(admin["id"], qid, "A", i < 2, 10, "quiz", universe="2027")
+    for qid in qids[2]:                                # LM2: 2/2 correct
+        db.save_attempt(admin["id"], qid, "A", True, 10, "quiz", universe="2027")
+
+    at = _run("pages/4_Progress.py", admin, progress_module_topic=TOPIC)
+    txt = _text(at)
+    assert "Mastery by learning module" in txt
+    assert "Weakest modules" in txt and "LM1 Synthetic Module One" in txt and "**33%** (2/6)" in txt
+    df = at.dataframe[0].value
+    assert list(df["Module"]) == ["LM1 · Synthetic Module One", "LM2 · Synthetic Module Two"]
+    assert list(df["Answered"]) == [6, 2] and list(df["Score"]) == [33, 100]
+
+    at.button(key=f"weak_quiz_{TOPIC}_1").click().run()
+    assert not at.exception, [e.message for e in at.exception]
+    assert at.selectbox(key=f"quiz_lm_{TOPIC}").value == 1
