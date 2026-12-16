@@ -1,9 +1,23 @@
 # ETAT ACTUEL — WIB CFA
 > Mis à jour automatiquement à la fin de chaque session Claude Code.
 
-**Date**: 2026-12-15 (session 72 fin - vérification complète en prod : 4 bugs trouvés et corrigés, passage final 0 échec sur 27 contrôles)  
-**Commit**: e88e2f0 (dernier correctif) + script de vérification `scripts/prod_sweep/`.  
+**Date**: 2026-12-16 (session 73 - topics du classic corrigés : 446 questions réétiquetées)  
+**Commit**: voir `git log` (script `scripts/classic_fix/topics.py`). Aucun changement de code de l'app.  
 **Branch**: master → Streamlit Cloud (auto-deploy) ✅ opérationnelle
+
+---
+
+## Session 73 - Topics du classic corrigés (2026-12-16)
+
+**Demande de Codjo** : la banque est-elle fiable et tout est-il déployé ? Réponse : déploiement à jour (local = GitHub, passage prod après le dernier commit de code). Banque 2027 relue une par une ; classic corrigé sur le contenu mais avec des topics faux (défaut connu, noté en phase 3). Codjo a validé la correction.
+
+**Méthode** (`scripts/classic_fix/topics.py`) : le classic suit le programme 2026. Pour chaque module 2027, le « foyer 2026 » est le topic que portent la plupart de ses copies classic (Ethics exclu, Ethics étant l'ancienne étiquette par défaut). 532 questions classic s'écartaient de ce foyer. Chacune relue à la main (`topic_decisions.json`, hors git) : beaucoup d'écarts viennent de chapitres déplacés en 2027 et sont justes pour 2026 (indices boursiers, organisation des marchés, efficience, analyse de société et prévisions en Equity ; MWR/TWR, taux à terme implicites, EAR en Quant ; GIPS en Ethics), ceux-là sont gardés. Écriture seulement si la ligne a encore l'ancien topic, relecture après écriture, trace `data/classic_fix/topic_applied.json` (ancien et nouveau topic).
+
+**Résultat** : **399 questions** réétiquetées parmi les copies 2027 (dont 272 venant d'« Ethics » : Portfolio 85, FSA 45, Quant 39, Equity 28, FI 28... ; 7 autres rendues à Ethics) et **47** questions « Ethics » sans copie 2027 (repérées par mots-clés puis relues). 133 écarts gardés. Classic en ligne : Ethics 1 021 questions (au lieu de 1 333), plus que 3 sans mot-clé éthique, toutes vérifiées. L'univers 2027 n'est pas touché. 74 tests OK.
+
+**user_progress** : laissé tel quel (il ne compte que les sessions terminées ; un diagnostic compte une fois fini). Une reconstruction depuis `user_attempts` tentée pendant la session donnait 25 lignes au lieu de 2 (diagnostics non finis comptés) : annulée, les 2 lignes d'origine (admin) restaurées à l'identique. Les nouvelles réponses comptent sur le nouveau topic ; l'historique déjà agrégé (6 réponses de l'admin) reste sur l'ancien.
+
+**Reste dans le classic** : environ 900 questions sans copie 2027 (hors programme 2027 pour la plupart) n'ont pas eu la relecture une par une, seules les « Ethics » ont été filtrées. Contenu de ces questions : contrôles des sessions précédentes (Kaplan ~97 %, UWorld ~85 %).
 
 ---
 
