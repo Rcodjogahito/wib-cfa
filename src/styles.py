@@ -317,9 +317,10 @@ def inject_styles():
             font-variant-ligatures: none !important;
             font-feature-settings: "liga" 0, "clig" 0 !important;
         }
-        .main .block-container {
-            padding-top: 1.75rem;
-            padding-bottom: 3rem;
+        .main .block-container,
+        [data-testid="stMainBlockContainer"] {
+            padding-top: 2.75rem !important;
+            padding-bottom: 5rem !important;
         }
         /* Reduce gap between topic selector and tabs on Study Notes */
         .stTabs { margin-top: 0.5rem !important; }
@@ -586,8 +587,8 @@ def inject_styles():
 
         /* ── Page header (inner pages) ────────────────────────────────── */
         .wib-page-header {
-            padding: 0.75rem 0 1.25rem 0;
-            margin-bottom: 1.5rem;
+            padding: 0 0 0.6rem 0;
+            margin-bottom: 0.9rem;
             border-bottom: 1px solid var(--gray-100);
         }
         /* Brand identity row: WIB · Who wants to be an Investment Banker? */
@@ -1000,12 +1001,14 @@ def inject_styles():
         }
 
         /* ── Help button (? popover) ──────────────────────────────────── */
-        .wib-help-wrap {
+        .wib-help-wrap,
+        .st-key-wib_help {
             display: flex;
             justify-content: flex-end;
             align-items: flex-start;
-            padding-top: 1.5rem;
+            padding-top: 0.6rem;
         }
+        .st-key-wib_help button,
         .wib-help-wrap button[kind="secondary"],
         .wib-help-wrap button {
             border-radius: 50% !important;
@@ -1022,6 +1025,7 @@ def inject_styles():
             box-shadow: none !important;
             transition: background 0.15s, color 0.15s, border-color 0.15s !important;
         }
+        .st-key-wib_help button:hover,
         .wib-help-wrap button:hover {
             background: var(--navy-700) !important;
             color: #fff !important;
@@ -1064,6 +1068,18 @@ def inject_styles():
             /* Study content — reduce side padding */
             .study-content {
                 padding: 1rem 0.9rem;
+            }
+
+            /* Keep the "?" help button on the title row (columns stack on a phone) */
+            .st-key-wib_header [data-testid="stHorizontalBlock"] { flex-wrap: nowrap !important; }
+            .st-key-wib_header [data-testid="stColumn"]:first-child { flex: 1 1 auto !important; min-width: 0 !important; width: auto !important; }
+            .st-key-wib_header [data-testid="stColumn"]:last-child { flex: 0 0 auto !important; min-width: 2.2rem !important; width: auto !important; }
+
+            /* Less empty space above the page title on a phone */
+            .main .block-container,
+            [data-testid="stMainBlockContainer"] {
+                padding-top: 1.25rem !important;
+                padding-bottom: 6rem !important;
             }
 
             /* Larger touch targets for all buttons on mobile */
@@ -1377,16 +1393,43 @@ def render_page_header(title: str, subtitle: str = "", help_text: str = ""):
         </div>
         """
     if help_text:
-        col_h, col_btn = st.columns([20, 1])
-        with col_h:
-            st.markdown(header_html, unsafe_allow_html=True)
-        with col_btn:
-            st.markdown('<div class="wib-help-wrap">', unsafe_allow_html=True)
-            with st.popover("?"):
-                st.markdown(help_text)
-            st.markdown('</div>', unsafe_allow_html=True)
+        with st.container(key="wib_header"):
+            col_h, col_btn = st.columns([20, 1], vertical_alignment="top")
+            with col_h:
+                st.markdown(header_html, unsafe_allow_html=True)
+            with col_btn:
+                with st.container(key="wib_help"):
+                    with st.popover("?", help="How this page works"):
+                        st.markdown(help_text)
     else:
         st.markdown(header_html, unsafe_allow_html=True)
+
+
+_OPTION_CSS = {
+    # chosen but not yet confirmed (quiz, diagnostic) or chosen (exam)
+    "selected": "background-color:#FBF3DC!important;border-color:#C9A84C!important;"
+                "border-left:4px solid #C9A84C!important;color:#0B2545!important;font-weight:600!important;",
+    "correct": "background-color:#E6F4EC!important;border-color:#1B7F4F!important;"
+               "border-left:4px solid #1B7F4F!important;color:#0F4D2F!important;opacity:1!important;font-weight:600!important;",
+    "wrong": "background-color:#FBE9E9!important;border-color:#B52B2B!important;"
+             "border-left:4px solid #B52B2B!important;color:#7A1D1D!important;opacity:1!important;font-weight:600!important;",
+    "neutral": "opacity:0.6!important;",
+}
+
+
+def style_options(states: dict) -> None:
+    """Colour answer buttons by state. states: widget key -> selected|correct|wrong|neutral.
+    Streamlit puts a st-key-<key> class on the container of every keyed widget."""
+    # div.st-key-x .stButton > button:disabled outranks the generic disabled rule
+    # (.stButton > button:disabled, opacity 0.38) that would otherwise fade the colours.
+    css = "".join(
+        f"div.st-key-{k} .stButton > button,div.st-key-{k} .stButton > button:disabled,"
+        f"div.st-key-{k} .stButton > button:hover{{{_OPTION_CSS[v]}}}"
+        f"div.st-key-{k} .stButton > button p{{color:inherit!important}}"
+        for k, v in states.items() if v in _OPTION_CSS
+    )
+    if css:
+        st.html(f"<style>{css}</style>")
 
 
 def render_ticker():

@@ -3,6 +3,8 @@ WIB CFA — Study Notes page.
 Browse course summaries by topic with key formulas and examples.
 """
 
+import re
+
 import streamlit as st
 
 from src.auth import require_auth
@@ -12,7 +14,7 @@ from src.content.study_notes import STUDY_NOTES
 from src.database import get_db
 from src.styles import inject_styles, render_page_header, rich_md
 
-st.set_page_config(page_title="Study Notes — WIB CFA", page_icon="📖", layout="wide", initial_sidebar_state="collapsed")
+st.set_page_config(page_title="Study Notes — WIB CFA", page_icon="📖", layout="wide", initial_sidebar_state="auto")
 inject_styles()
 
 _authed = require_auth()  # before the sidebar, so a cookie-restored session shows the user menu
@@ -48,6 +50,16 @@ selected_topic = st.selectbox("Choose a topic", topics(), key="study_topic")
 
 # ── Render notes ──────────────────────────────────────────────────────────────
 
+
+
+_HEADING_NO = re.compile(r"^(#{2,4})[ \t]*(?:\d+(?:\.\d+)+\.?|\d+\.)[ \t]+", re.M)
+
+
+def _unnumber(md: str) -> str:
+    """Drop the curriculum section numbers from headings ("## 2. Ethics" -> "## Ethics"):
+    the notes skip each module's introduction, so they started at "2." and read
+    as if a part was missing."""
+    return _HEADING_NO.sub(r"\1 ", md)
 
 
 @st.cache_data(ttl=600, show_spinner=False)
@@ -110,7 +122,7 @@ if current_universe() == "2027":
                                              f"Key terms ({len(cards)})", "LOS"])
     with t_note:
         if notes:
-            st.markdown(rich_md(notes[0]["body_md"]))
+            st.markdown(rich_md(_unnumber(notes[0]["body_md"])))
         else:
             st.info("The study note of this module is being written and verified. "
                     "The LOS and the key terms are already available.")

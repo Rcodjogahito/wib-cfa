@@ -24,8 +24,8 @@ try:
     from src.database import get_db
     from src.nav import render_sidebar, render_universe_selector
     from src.progress import compute_mastery_map, readiness_score, weak_topics
-    from src.styles import inject_styles, metric_card, render_hero, render_page_header, render_ticker, render_question, render_explanation, option_label
-    from src.universe import activate_universe, apply_pending_choice, available_universes, config as universe_config, topics, weight_label
+    from src.styles import inject_styles, metric_card, render_hero, render_page_header, render_ticker, render_question, render_explanation, option_label, style_options
+    from src.universe import activate_universe, apply_pending_choice, available_universes, config as universe_config, is_official, short_topic, topics, weight_label
 except Exception as _e:
     st.error(f"**Erreur d'import — {type(_e).__name__}:** `{_e}`")
     st.code(_tb.format_exc())
@@ -83,8 +83,6 @@ def _reset_diagnostic():
 
 
 def _run_diagnostic():
-    st.caption("30 questions · 3 per topic · ~20 minutes — let's assess your baseline.")
-
     state = st.session_state
 
     if "diag_questions" not in state:
@@ -114,9 +112,11 @@ def _run_diagnostic():
     qs = state["diag_questions"]
     total = len(qs)
 
-    # Free navigation state (session-only; reconstructed on restore from answered count)
+    # Free navigation state (session-only). On restore, rebuild it from the
+    # answers themselves: questions may have been answered in any order.
     if "diag_answered_set" not in state:
-        state["diag_answered_set"] = set(range(state["diag_idx"]))
+        _done_ids = {a["question_id"] for a in state["diag_answers"]}
+        state["diag_answered_set"] = {i for i, _q in enumerate(qs) if _q["id"] in _done_ids}
     if "diag_view_idx" not in state:
         # Start at first unanswered question
         answered_set = state["diag_answered_set"]
@@ -148,6 +148,8 @@ def _run_diagnostic():
     diff = q.get("difficulty", "medium")
     _DIFF_FR = {"easy": "Easy", "medium": "Medium", "hard": "Hard"}
     diff_badge = f'<span class="difficulty-{diff}">{_DIFF_FR.get(diff, diff.capitalize())}</span>'
+    if is_official(q):
+        diff_badge = ""   # the official curriculum gives no difficulty level (same as the Quiz)
     st.markdown(f"{topic_badge} {diff_badge}", unsafe_allow_html=True)
     render_question(q["question_en"])
 
@@ -155,6 +157,7 @@ def _run_diagnostic():
 
     if is_answered and prev:
         # Read-only: show selected answer highlighted
+        _states = {}
         for letter, opt_key in [("A", "option_a"), ("B", "option_b"), ("C", "option_c")]:
             is_correct_opt = letter == q["correct_answer"]
             is_selected = letter == prev["selected"]
@@ -166,9 +169,12 @@ def _run_diagnostic():
                 prefix = "✓  "
             else:
                 prefix = ""
+            _states[f"d_{letter}_{idx}"] = ("correct" if is_correct_opt else
+                                            "wrong" if is_selected else "neutral")
             opt_text = option_label(q[opt_key])
             st.button(f"{prefix}{letter}.  {opt_text}", key=f"d_{letter}_{idx}",
                       width="stretch", disabled=True)
+        style_options(_states)
         if prev["correct"]:
             st.markdown('<div class="answer-correct">Correct!</div>', unsafe_allow_html=True)
         else:
@@ -176,8 +182,14 @@ def _run_diagnostic():
                 f'<div class="answer-wrong">Incorrect — Correct answer: <b>{q["correct_answer"]}</b></div>',
                 unsafe_allow_html=True,
             )
+        _parts = []
+        _both = q.get("explanation_en") and q.get("explanation_fr")
         if q.get("explanation_en"):
-            render_explanation([q["explanation_en"]])
+            _parts.append(f'<b>[EN]</b>\n{q["explanation_en"]}' if _both else q["explanation_en"])
+        if q.get("explanation_fr"):
+            _parts.append(f'<b>[FR]</b>\n{q["explanation_fr"]}')
+        if _parts:
+            render_explanation(_parts)
         st.markdown("")
         next_q = next((i for i in range(total) if i not in answered_set), None)
         if next_q is not None:
@@ -192,19 +204,10 @@ def _run_diagnostic():
         pending_letter = diag_pending.get(idx)
 
         if pending_letter:
-            st.markdown(
-                f'<div style="background:var(--navy-100);border:1px solid rgba(12,29,58,0.12);'
-                f'border-left:3px solid var(--gold-500);border-radius:var(--radius);'
-                f'padding:0.5rem 1rem;margin-bottom:0.6rem;font-size:0.85rem;color:var(--navy-700);">'
-                f'Selected: <b>{pending_letter}</b>'
-                f' — click another option to change'
-                f'</div>',
-                unsafe_allow_html=True,
-            )
+            style_options({f"d_{pending_letter}_{idx}": "selected"})
         for letter, opt_key in [("A", "option_a"), ("B", "option_b"), ("C", "option_c")]:
-            prefix = "✓  " if pending_letter == letter else ""
             opt_text = option_label(q[opt_key])
-            if st.button(f"{prefix}{letter}.  {opt_text}", key=f"d_{letter}_{idx}", width="stretch"):
+            if st.button(f"{letter}.  {opt_text}", key=f"d_{letter}_{idx}", width="stretch"):
                 diag_pending[idx] = letter
                 st.rerun()
 
@@ -246,9 +249,10 @@ def _run_diagnostic():
             state["diag_view_idx"] -= 1
             st.rerun()
     with dnav3:
-        if st.button("Next →", disabled=(idx >= total - 1), width="stretch", key="dnav_next"):
-            state["diag_view_idx"] += 1
-            st.rerun()
+        if not is_answered:  # once answered, the primary "Next question →" does it
+            if st.button("Skip →", disabled=(idx >= total - 1), width="stretch", key="dnav_next"):
+                state["diag_view_idx"] += 1
+                st.rerun()
     st.markdown('</div>', unsafe_allow_html=True)
 
     # ── Reset section ──────────────────────────────────────────────────────
@@ -309,7 +313,16 @@ def _finish_diagnostic(qs, answers):
               "diag_reset_confirm", "diag_view_idx", "diag_answered_set", "diag_pending"]:
         st.session_state.pop(k, None)
 
-    # Display result
+    # Keep the results on screen across reruns until the user moves on: the
+    # diagnostic is now marked done, so without this the next click (even
+    # "Start training") reran into the dashboard and the click was lost.
+    st.session_state["diag_result_view"] = {"score": score, "domain_scores": domain_scores}
+    _render_diag_results()
+
+
+def _render_diag_results():
+    res = st.session_state["diag_result_view"]
+    score, domain_scores = res["score"], res["domain_scores"]
     banner_cls = "pass-banner" if score >= 60 else "fail-banner"
     label = "Good starting point!" if score >= 60 else "Room for improvement!"
     st.markdown(
@@ -342,7 +355,12 @@ def _finish_diagnostic(qs, answers):
             unsafe_allow_html=True,
         )
 
-    if st.button("Start training →", width="stretch", type="primary"):
+    _b1, _b2 = st.columns(2)
+    if _b1.button("Go to my dashboard", width="stretch", key="diag_to_dashboard"):
+        st.session_state.pop("diag_result_view", None)
+        st.rerun()
+    if _b2.button("Start training →", width="stretch", type="primary", key="diag_start_training"):
+        st.session_state.pop("diag_result_view", None)
         st.switch_page("pages/2_Quiz.py")
 
 
@@ -392,6 +410,12 @@ You only take this once. It cannot be redone (unless you restart from the beginn
     _run_diagnostic()
     st.stop()
 
+
+# Diagnostic just finished: its results stay up until the user chooses where to go.
+if st.session_state.get("diag_result_view"):
+    render_page_header("Initial Diagnostic", "Your baseline")
+    _render_diag_results()
+    st.stop()
 
 # ── Dashboard ─────────────────────────────────────────────────────────────────
 
@@ -555,7 +579,7 @@ with col_left:
     st.markdown('<div class="section-header">Mastery by topic</div>', unsafe_allow_html=True)
     radar_topics = list(mastery.keys())  # not "topics": that name is the imported function
     values = [mastery[t] for t in radar_topics]
-    short = [t.split(" ")[0] for t in radar_topics]
+    short = [short_topic(t) for t in radar_topics]
 
     fig = go.Figure(go.Scatterpolar(
         r=values + [values[0]],

@@ -88,8 +88,44 @@ def render_universe_selector(db, user: dict) -> None:
                       on_click=choose_universe, args=(key,))
 
 
+# On a phone the sidebar is an overlay: after a tap on a page link it stayed open
+# over the new page. This bridge closes it once when the page (URL path) changes.
+_CLOSE_SIDEBAR_JS = r"""
+export default function(component) {
+    const path = window.location.pathname;
+    const prev = window.__wibLastPath;
+    window.__wibLastPath = path;
+    if (prev === undefined || prev === path || window.innerWidth > 768) return;
+    let tries = 0;
+    const close = () => {
+        const sb = document.querySelector('[data-testid="stSidebar"]');
+        const r = sb ? sb.getBoundingClientRect() : null;
+        const isOpen = r && r.width > 100 && r.right > 100;
+        const btn = document.querySelector('[data-testid="stSidebarCollapseButton"] button')
+            || (sb && sb.querySelector('[data-testid="stSidebarHeader"] button'));
+        if (isOpen && btn) { btn.click(); return; }
+        if (++tries < 20) setTimeout(close, 100);  // the new page may still be mounting
+    };
+    setTimeout(close, 50);
+}
+"""
+
+
+def _close_sidebar_on_mobile_nav() -> None:
+    try:
+        # a value that changes on every run makes the frontend call the script again
+        # (with constant data the mounted element is kept across page switches)
+        n = st.session_state.get("_sidebar_closer_runs", 0) + 1
+        st.session_state["_sidebar_closer_runs"] = n
+        st.components.v2.component("wib_sidebar_closer", js=_CLOSE_SIDEBAR_JS)(
+            key="wib_sidebar_closer", data={"run": n})
+    except Exception:  # Streamlit without components v2: keep the default behaviour
+        pass
+
+
 def render_sidebar() -> None:
     """Full sidebar: brand, user, universe, page links, sign out."""
+    _close_sidebar_on_mobile_nav()
     with st.sidebar:
         render_sidebar_brand()
         st.divider()

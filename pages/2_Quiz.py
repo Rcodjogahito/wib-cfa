@@ -13,9 +13,9 @@ from src.auth import get_current_user, require_auth
 from src.database import get_db
 from src.nav import render_sidebar
 from src.universe import current_universe, is_official, require_universe, source_options, topics
-from src.styles import inject_styles, render_page_header, render_question, render_explanation, question_first_line, option_label
+from src.styles import inject_styles, render_page_header, render_question, render_explanation, question_first_line, option_label, style_options
 
-st.set_page_config(page_title="Quiz — WIB CFA", page_icon="🎯", layout="wide", initial_sidebar_state="collapsed")
+st.set_page_config(page_title="Quiz — WIB CFA", page_icon="🎯", layout="wide", initial_sidebar_state="auto")
 inject_styles()
 
 _authed = require_auth()  # before the sidebar, so a cookie-restored session shows the user menu
@@ -56,7 +56,7 @@ render_page_header(
 
 **Navigation grid**: jump to any question directly. Answered questions show ✓.
 
-**Finish early**: click **Finish quiz** at the bottom — skipped questions are not counted.
+**Finish early**: click **Finish quiz** at the bottom. Unanswered questions count as wrong in the score, as in the exam.
 
 Results and progress are saved automatically after each session.
 """,
@@ -167,12 +167,13 @@ if not state["quiz_active"]:
     if st.button("Start quiz", width="stretch", type="primary"):
         topic = None if topic_choice == "All (Adaptive)" else topic_choice
 
-        if topic_choice == "All (Adaptive)":
-            questions = get_weighted_questions(user["id"], topic=None, n=n_questions, db=db,
-                                               source_group=source_group)
-        else:
-            questions = db.get_questions(topic=topic, difficulty=difficulty, n=n_questions,
-                                         source_group=source_group, module_no=module_no)
+        with st.spinner("Picking your questions…"):
+            if topic_choice == "All (Adaptive)":
+                questions = get_weighted_questions(user["id"], topic=None, n=n_questions, db=db,
+                                                   source_group=source_group)
+            else:
+                questions = db.get_questions(topic=topic, difficulty=difficulty, n=n_questions,
+                                             source_group=source_group, module_no=module_no)
 
         if not questions:
             st.error("No questions found with these filters.")
@@ -224,7 +225,9 @@ if idx >= total:
 
     total_answered = len(results)
     correct_count = sum(1 for r in results if r["correct"])
-    score_pct = round(correct_count / total_answered * 100, 1) if total_answered else 0
+    # Scored on every question of the quiz, as in the exam: an unanswered
+    # question counts as wrong (2 right out of 10 is 20%, not 100%).
+    score_pct = round(correct_count / total * 100, 1) if total else 0
     skipped = total - total_answered
     duration = int(time.time() - state["quiz_start"])
 
@@ -236,8 +239,8 @@ if idx >= total:
     _h, _rem = divmod(duration, 3600)
     _m, _s = divmod(_rem, 60)
     _dur_str = f"{_h}h {_m:02d}m {_s:02d}s" if _h else f"{_m}m {_s:02d}s"
-    skip_note = f" · {skipped} skipped" if skipped else ""
-    st.markdown(f"**{correct_count} / {total_answered}** correct · {_dur_str}{skip_note}")
+    skip_note = f" · {skipped} not answered (counted as wrong)" if skipped else ""
+    st.markdown(f"**{correct_count} / {total}** correct · {_dur_str}{skip_note}")
     st.markdown("---")
 
     # Build per-topic stats
@@ -394,18 +397,9 @@ pending_letter = pending.get(idx)
 
 if not answered:
     if pending_letter:
-        st.markdown(
-            f'<div style="background:var(--navy-100);border:1px solid rgba(12,29,58,0.12);'
-            f'border-left:3px solid var(--gold-500);border-radius:var(--radius);'
-            f'padding:0.5rem 1rem;margin-bottom:0.6rem;font-size:0.85rem;color:var(--navy-700);">'
-            f'Selected: <b>{pending_letter}</b>'
-            f' — click another option to change'
-            f'</div>',
-            unsafe_allow_html=True,
-        )
+        style_options({f"q_{idx}_{pending_letter}": "selected"})
     for letter, option in [("A", q["option_a"]), ("B", q["option_b"]), ("C", q["option_c"])]:
-        prefix = "✓  " if pending_letter == letter else ""
-        if st.button(f"{prefix}{letter}.  {option_label(option)}", key=f"q_{idx}_{letter}", width="stretch"):
+        if st.button(f"{letter}.  {option_label(option)}", key=f"q_{idx}_{letter}", width="stretch"):
             pending[idx] = letter
             st.rerun()
     if pending_letter:
@@ -434,17 +428,22 @@ if not answered:
             )
             st.rerun()
 else:
+    _states = {}
     for letter, option in [("A", q["option_a"]), ("B", q["option_b"]), ("C", q["option_c"])]:
         is_selected = current["selected"] == letter
         is_correct_ans = letter == q["correct_answer"]
         if is_selected and not is_correct_ans:
             prefix = "✗  "
+            _states[f"q_{idx}_{letter}"] = "wrong"
         elif is_correct_ans:
             prefix = "✓  "
+            _states[f"q_{idx}_{letter}"] = "correct"
         else:
             prefix = ""
+            _states[f"q_{idx}_{letter}"] = "neutral"
         st.button(f"{prefix}{letter}.  {option_label(option)}", key=f"q_{idx}_{letter}",
                   width="stretch", disabled=True)
+    style_options(_states)
 
 # ── Feedback ──────────────────────────────────────────────────────────────────
 if answered:
@@ -475,10 +474,11 @@ with nav1:
         state["quiz_idx"] -= 1
         st.rerun()
 with nav3:
-    next_label = "Results →" if idx == total - 1 else "Next →"
-    if st.button(next_label, width="stretch", key="qnav_next"):
-        state["quiz_idx"] += 1
-        st.rerun()
+    if not answered:  # once answered, the primary "Next question →" above does it
+        next_label = "Skip to results →" if idx == total - 1 else "Skip →"
+        if st.button(next_label, width="stretch", key="qnav_next"):
+            state["quiz_idx"] += 1
+            st.rerun()
 
 # ── Question grid navigator ──────────────────────────────────────────────────
 with st.expander("Navigate questions", expanded=True):
@@ -508,11 +508,22 @@ with _tcol:
             state["quiz_idx"] = total
             st.rerun()
 with _rcol:
-    if st.button("Restart", width="stretch", key="quiz_restart"):
+    if not state.get("quiz_restart_confirm"):
+        if st.button("Restart", width="stretch", key="quiz_restart"):
+            state["quiz_restart_confirm"] = True
+            st.rerun()
+if state.get("quiz_restart_confirm"):
+    st.warning("Restart this quiz from question 1? Your answers in this quiz will be cleared.")
+    _c1, _c2 = st.columns(2)
+    if _c1.button("Cancel", width="stretch", key="quiz_restart_cancel"):
+        state.pop("quiz_restart_confirm", None)
+        st.rerun()
+    if _c2.button("Yes, restart", width="stretch", type="primary", key="quiz_restart_yes"):
         state["quiz_idx"] = 0
         state["quiz_answers"] = {}
         state["quiz_q_starts"] = {0: time.time()}
         state["quiz_start"] = time.time()
         state.pop("quiz_saved", None)
         state.pop("quiz_pending", None)
+        state.pop("quiz_restart_confirm", None)
         st.rerun()

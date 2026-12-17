@@ -6,6 +6,7 @@ Uses Supabase when credentials are available, falls back to SQLite.
 import json
 import sqlite3
 import os
+import time
 import uuid
 from datetime import datetime, timedelta, timezone
 from typing import Optional, List, Dict
@@ -423,6 +424,24 @@ class Database:
         if not self.sb:
             init_sqlite()
         _apply_question_patches(self.sb)
+        # Bank-size lookups run on every rerun of several pages: keep them a few
+        # minutes (the instance is shared by all sessions via st.cache_resource).
+        self._count_cache: Dict = {}
+
+    _COUNT_TTL = 300  # seconds
+
+    def clear_count_cache(self) -> None:
+        """Forget the cached bank sizes (after an import or a deletion)."""
+        self._count_cache.clear()
+
+    def _cached(self, key, compute):
+        hit = self._count_cache.get(key)
+        now = time.time()
+        if hit and now - hit[0] < self._COUNT_TTL:
+            return hit[1]
+        value = compute()
+        self._count_cache[key] = (now, value)
+        return value
 
     # ── Users ──────────────────────────────────────────────────────────────
 
@@ -574,6 +593,9 @@ class Database:
     def topics_without_questions(self, universe: Optional[str] = None) -> List[str]:
         """Topics of the universe that have no question yet (partial import)."""
         u = _u(universe)
+        return list(self._cached(("missing", u), lambda: self._topics_without_questions(u)))
+
+    def _topics_without_questions(self, u: str) -> List[str]:
         missing = []
         for t in _universe_topics(u):
             if self.sb:
@@ -591,6 +613,9 @@ class Database:
     def count_questions(self, universe: Optional[str] = None) -> int:
         """Number of questions in a universe (used to detect an empty bank)."""
         u = _u(universe)
+        return self._cached(("count", u), lambda: self._count_questions(u))
+
+    def _count_questions(self, u: str) -> int:
         if self.sb:
             res = (self.sb.table("questions").select("id", count="exact")
                    .eq("universe", u).limit(1).execute())
@@ -924,6 +949,33 @@ class Database:
             )
             conn.commit()
             conn.close()
+
+    def save_attempts(self, user_id: str, items: List[Dict], session_type: str,
+                      universe: Optional[str] = None):
+        """Insert several attempts in one call (exam submission).
+        items: dicts with question_id, selected, is_correct."""
+        if not items:
+            return
+        now = datetime.now(timezone.utc).isoformat()
+        recs = [{
+            "universe": _u(universe), "id": str(uuid.uuid4()), "user_id": user_id,
+            "question_id": it["question_id"], "selected_answer": it["selected"],
+            "is_correct": bool(it["is_correct"]), "time_spent_sec": 0,
+            "session_type": session_type, "attempted_at": now,
+        } for it in items]
+        if self.sb:
+            self.sb.table("user_attempts").insert(recs).execute()
+            return
+        conn = _get_sqlite()
+        conn.executemany(
+            """INSERT INTO user_attempts (id,user_id,question_id,selected_answer,
+               is_correct,time_spent_sec,session_type,attempted_at,universe)
+               VALUES (?,?,?,?,?,?,?,?,?)""",
+            [(r["id"], user_id, r["question_id"], r["selected_answer"], int(r["is_correct"]),
+              0, session_type, now, r["universe"]) for r in recs],
+        )
+        conn.commit()
+        conn.close()
 
     # ── Sessions ───────────────────────────────────────────────────────────
 

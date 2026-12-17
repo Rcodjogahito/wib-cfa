@@ -19,7 +19,7 @@ st.set_page_config(
     page_title="Flashcards — WIB CFA",
     page_icon="🃏",
     layout="wide",
-    initial_sidebar_state="collapsed",
+    initial_sidebar_state="auto",
 )
 inject_styles()
 
@@ -93,26 +93,36 @@ def _clear_session():
 
 # ── Setup ─────────────────────────────────────────────────────────────────────
 
-col1, col2 = st.columns([1, 1])
-with col1:
-    topic_filter = st.selectbox("Topic", ["All"] + topics(), key="fc_topic")
-with col2:
-    mode = st.selectbox("Mode", ["Leitner mode (adaptive)", "Free review"], key="fc_mode")
+_SIZES = [10, 20, 30, 50]
+# A fixed label: a label that changes with the values would reset the expander.
+_settings = st.expander("Session settings: topic, mode, number of cards", expanded=False)
+with _settings:
+    col1, col2, col_n = st.columns([2, 2, 1])
+    with col1:
+        topic_filter = st.selectbox("Topic", ["All"] + topics(), key="fc_topic")
+    with col2:
+        mode = st.selectbox("Mode", ["Leitner mode (adaptive)", "Free review"], key="fc_mode")
+    with col_n:
+        session_size = st.selectbox("Cards per session", _SIZES, index=1, key="fc_size")
 
-# 2027: cards come from the official glossary and the formula sheets, module by module
-lm_filter, kind_filter = None, "All"
-if current_universe() == "2027":
-    col3, col4 = st.columns([1, 1])
-    with col3:
-        if topic_filter != "All":
-            mods = db.get_study_items(topic_filter, "module")
-            labels = {m["lm"]: f"LM{m['lm']} · {m['title']}" for m in mods}
-            lm_filter = st.selectbox("Module", [None] + list(labels),
-                                     format_func=lambda x: "All modules" if x is None else labels[x],
-                                     key="fc_lm")
-    with col4:
-        kind_filter = st.selectbox("Cards", ["All", "Glossary terms", "Formulas"], key="fc_kind")
-st.caption("Filter and mode changes apply from the next session.")
+    # 2027: cards come from the official glossary and the formula sheets, module by module
+    lm_filter, kind_filter = None, "All"
+    if current_universe() == "2027":
+        col3, col4 = st.columns([1, 1])
+        with col3:
+            if topic_filter != "All":
+                mods = db.get_study_items(topic_filter, "module")
+                labels = {m["lm"]: f"LM{m['lm']} · {m['title']}" for m in mods}
+                lm_filter = st.selectbox("Module", [None] + list(labels),
+                                         format_func=lambda x: "All modules" if x is None else labels[x],
+                                         key="fc_lm")
+        with col4:
+            kind_filter = st.selectbox("Cards", ["All", "Glossary terms", "Formulas"], key="fc_kind")
+    st.caption("Changes apply from the next session.")
+    if st.button("Start a new session with these settings", width="stretch", type="primary",
+                 key="fc_new_top"):
+        _clear_session()
+        st.rerun()
 
 
 def _card_kind(card) -> str:
@@ -180,10 +190,6 @@ if mode == "Leitner mode (adaptive)" and "fc_cards" not in state:
             unsafe_allow_html=True,
         )
 
-st.divider()
-if st.button("New session", width="stretch", type="secondary", key="fc_new_top"):
-    _clear_session()
-    st.rerun()
 
 # ── Load cards for session ────────────────────────────────────────────────────
 
@@ -228,8 +234,9 @@ if "fc_cards" not in state:
         due_only = [c for c, _, _ in due_cards]
         random.shuffle(new_cards)
 
-        # Session = due cards + new cards (future cards excluded)
-        cards = due_only + new_cards
+        # Session = due cards first, then new ones, capped at the chosen size
+        # (a new user has thousands of new cards: one session must stay doable).
+        cards = (due_only + new_cards)[:session_size]
 
         if not cards:
             st.info(
@@ -240,6 +247,7 @@ if "fc_cards" not in state:
     else:
         cards = all_cards[:]
         random.shuffle(cards)
+        cards = cards[:session_size]
 
     state["fc_cards"] = cards
     state["fc_leitner_states"] = db.get_leitner_states(user["id"])
@@ -258,13 +266,16 @@ total = len(cards)
 if idx >= total:
     knew  = state["fc_knew"]
     study = state["fc_study"]
-    pct   = round(knew / total * 100) if total else 0
+    rated = knew + study          # skipped cards are not scored
+    pct   = round(knew / rated * 100) if rated else 0
 
     if not state.get("fc_saved"):
         duration = int(time.time() - state.get("fc_session_start", time.time()))
         outcomes = state.get("fc_outcomes", {})
         topic_results: dict = {}
         for c in cards:
+            if c["id"] not in outcomes:   # skipped or not reached: not scored
+                continue
             t = c["topic"]
             topic_results.setdefault(t, {"correct": 0, "total": 0})
             topic_results[t]["total"] += 1
@@ -273,22 +284,23 @@ if idx >= total:
 
         domain_scores = {t: round(v["correct"] / v["total"] * 100, 1)
                          for t, v in topic_results.items()}
-        db.save_session(
-            user_id=user["id"],
-            session_type="flashcard",
-            topic=topic_filter,
-            total=total,
-            correct=knew,
-            duration_sec=duration,
-            domain_scores=domain_scores,
-        )
+        if rated:
+            db.save_session(
+                user_id=user["id"],
+                session_type="flashcard",
+                topic=topic_filter,
+                total=rated,
+                correct=knew,
+                duration_sec=duration,
+                domain_scores=domain_scores,
+            )
         for t, v in topic_results.items():
             db.update_progress(user["id"], t, v["correct"], v["total"])
         state["fc_saved"] = True
 
     banner_cls = "pass-banner" if pct >= 70 else "fail-banner"
     st.markdown(
-        f'<div class="{banner_cls}">Session complete — {pct}% ({knew}/{total} known)</div>',
+        f'<div class="{banner_cls}">Session complete — {pct}% ({knew}/{rated} known)</div>',
         unsafe_allow_html=True,
     )
     st.markdown(f"**{knew}** known · **{study}** to review")
@@ -363,7 +375,7 @@ if rich_card:
             state["fc_idx"] += 1
             state["fc_flipped"] = False
             st.rerun()
-        st.stop()
+        # no st.stop() here: the stats bar and "Finish session now" below must show too
 
 if rich_card:
     pass  # front and back rendered above (KaTeX)
@@ -372,7 +384,7 @@ elif not flipped:
         f'<div class="flashcard-front">'
         f'<div><div class="concept">{card["concept_en"]}</div>'
         f'<div style="margin-top:0.8rem;color:rgba(255,255,255,0.65);font-size:0.9rem;">'
-        f'Click to reveal the definition</div></div>'
+        f'Recall the definition, then press Reveal</div></div>'
         f'</div>',
         unsafe_allow_html=True,
     )
@@ -449,3 +461,8 @@ c1, c2, c3 = st.columns(3)
 c1.metric("Knew", state["fc_knew"])
 c2.metric("Study more", state["fc_study"])
 c3.metric("Remaining", total - idx)
+if state["fc_knew"] + state["fc_study"] > 0:
+    if st.button("Finish session now", width="stretch", key="fc_finish_early"):
+        state["fc_idx"] = total
+        state["fc_flipped"] = False
+        st.rerun()

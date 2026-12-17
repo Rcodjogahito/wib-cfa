@@ -238,5 +238,7 @@ def test_topics_without_questions(db, tmp_path):
     conn.execute("DELETE FROM questions WHERE universe='2027' AND topic IN ('Equities','Derivatives')")
     conn.commit()
     conn.close()
+    assert db.topics_without_questions("2027") == []  # cached for a few minutes
+    db.clear_count_cache()
     assert db.topics_without_questions("2027") == ["Equities", "Derivatives"]
     assert db.topics_without_questions("classic") == []

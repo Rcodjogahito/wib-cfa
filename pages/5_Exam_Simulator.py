@@ -12,8 +12,9 @@ from src.adaptive import get_exam_questions
 from src.auth import get_current_user, require_auth
 from src.database import get_db
 from src.nav import render_sidebar
-from src.universe import config as universe_config, require_universe, source_options, topics, weight_label
+from src.universe import config as universe_config, require_universe, short_topic, source_options, topics, weight_label
 from src.styles import (
+    style_options,
     inject_styles, metric_card, question_first_line,
     render_page_header, render_question, render_explanation,
     option_label,
@@ -23,7 +24,7 @@ st.set_page_config(
     page_title="Exam Simulator — WIB CFA",
     page_icon="⏱️",
     layout="wide",
-    initial_sidebar_state="collapsed",
+    initial_sidebar_state="auto",
 )
 inject_styles()
 
@@ -151,12 +152,13 @@ if not state["exam_active"]:
                 )
 
             st.markdown(
-                f'<div class="wib-card"><b style="font-size:1.05rem;">{name}</b><br>{detail}</div>',
+                f'<div class="wib-card" style="min-height:118px;"><b style="font-size:1.05rem;">{name}</b><br>{detail}</div>',
                 unsafe_allow_html=True,
             )
             if st.button(f"Start {name}", key=f"start_{name}",
                          width="stretch", type="primary"):
-                questions = _fetch_questions(cfg["topic_counts"], exam_source)
+                with st.spinner("Preparing your exam…"):
+                    questions = _fetch_questions(cfg["topic_counts"], exam_source)
                 if len(questions) < cfg["n"]:
                     st.error(
                         f"Not enough questions in the database "
@@ -261,16 +263,12 @@ if state.get("exam_submitted"):
         )
         for t, v in topic_results.items():
             db.update_progress(user["id"], t, v["correct"], v["total"])
-        for i, r in enumerate(results_detail):
-            if r["selected"] is not None:
-                db.save_attempt(
-                    user_id=user["id"],
-                    question_id=r["q"]["id"],
-                    selected=r["selected"],
-                    is_correct=r["correct"],
-                    time_sec=0,
-                    session_type=cfg["session_type"],
-                )
+        db.save_attempts(  # one insert for the whole exam (was one call per question)
+            user["id"],
+            [{"question_id": r["q"]["id"], "selected": r["selected"], "is_correct": r["correct"]}
+             for r in results_detail if r["selected"] is not None],
+            session_type=cfg["session_type"],
+        )
         state["exam_saved"] = True
 
     # Pass / Fail banner
@@ -331,7 +329,7 @@ if state.get("exam_submitted"):
     cols = st.columns(min(5, len(result_topics)))
     for i, t in enumerate(result_topics):
         cols[i % len(cols)].markdown(
-            metric_card(f"{domain_scores.get(t, 0):.0f}%", t.split(" ")[0]),
+            metric_card(f"{domain_scores.get(t, 0):.0f}%", short_topic(t)),
             unsafe_allow_html=True,
         )
 
@@ -514,15 +512,36 @@ def _exam_timer():
 
 _exam_timer()
 
-# ── Quick submit (shown when ≥50% of current session answered) ────────────────
+# ── Submit (always confirmed once: it cannot be undone) ──────────────────────
 
-if sess_answered >= sess_total // 2:
-    btn_label = "Submit Session 1 →" if is_full and phase == 1 else "Submit Exam"
-    if st.button(btn_label, key="submit_top", type="primary", width="stretch"):
+sess_unanswered = sess_total - sess_answered
+submit_label = "Submit Session 1 →" if is_full and phase == 1 else "Submit Exam"
+
+
+def _submit_confirm_box():
+    _what = "Session 1 answers will be locked" if is_full and phase == 1 else "the exam ends and is scored"
+    _left = (f"**{sess_unanswered} question(s) still unanswered** (they count as wrong). "
+             if sess_unanswered else "All questions answered. ")
+    st.warning(f"{_left}Submit now? After this, {_what}.")
+    _sc1, _sc2 = st.columns(2)
+    if _sc1.button("Back to the exam", width="stretch", key="exam_submit_cancel"):
+        state.pop("exam_submit_confirm", None)
+        st.rerun()
+    if _sc2.button("Yes, submit", type="primary", width="stretch", key="exam_submit_yes"):
+        state.pop("exam_submit_confirm", None)
         if is_full and phase == 1:
             state["exam_phase"] = "break"
         else:
             state["exam_submitted"] = True
+        st.rerun()
+
+
+# Quick submit at the top, shown when >= 50% of the current session is answered
+if state.get("exam_submit_confirm") == "top":
+    _submit_confirm_box()
+elif sess_answered >= sess_total // 2:
+    if st.button(submit_label, key="submit_top", type="primary", width="stretch"):
+        state["exam_submit_confirm"] = "top"
         st.rerun()
     st.markdown("")
 
@@ -542,28 +561,16 @@ flag_star = (
     if idx in flagged else ""
 )
 st.markdown(f"{topic_badge}{flag_star}", unsafe_allow_html=True)
-st.markdown(
-    f'<div class="progress-label">Q{q_in_sess} / {sess_total}'
-    + (f" — Session {phase}" if is_full else "") + "</div>",
-    unsafe_allow_html=True,
-)
 render_question(q["question_en"])
 
 st.markdown('<div class="answer-label">Choose your answer</div>', unsafe_allow_html=True)
 current_answer = answers.get(idx)
 
 if current_answer:
-    st.markdown(
-        f'<div style="background:var(--navy-100);border:1px solid rgba(12,29,58,0.12);'
-        f'border-left:3px solid var(--gold-500);border-radius:var(--radius);'
-        f'padding:0.5rem 1rem;margin-bottom:0.6rem;font-size:0.85rem;color:var(--navy-700);">'
-        f'Selected: <b>{current_answer}</b> — click another option to change'
-        f'</div>',
-        unsafe_allow_html=True,
-    )
+    style_options({f"exam_{idx}_{current_answer}": "selected"})
 
 for letter, text in [("A", q["option_a"]), ("B", q["option_b"]), ("C", q["option_c"])]:
-    prefix = "✓  " if current_answer == letter else ""
+    prefix = "●  " if current_answer == letter else ""
     if st.button(f"{prefix}{letter}.  {option_label(text)}", key=f"exam_{idx}_{letter}",
                  width="stretch"):
         state["exam_answers"][idx] = letter
@@ -571,16 +578,16 @@ for letter, text in [("A", q["option_a"]), ("B", q["option_b"]), ("C", q["option
 
 # ── Navigation ────────────────────────────────────────────────────────────────
 
-nav_cols = st.columns([1, 4, 1, 1])
-if nav_cols[0].button("← Prev", disabled=(idx <= sess_start)):
+nav_cols = st.columns([1, 3, 1, 1])
+if nav_cols[0].button("← Prev", disabled=(idx <= sess_start), width="stretch"):
     state["exam_idx"] = idx - 1
     st.rerun()
-if nav_cols[2].button("Next →", disabled=(idx >= sess_end - 1)):
+if nav_cols[3].button("Next →", disabled=(idx >= sess_end - 1), width="stretch"):
     state["exam_idx"] = idx + 1
     st.rerun()
 
 flag_label = "Flagged ★" if idx in flagged else "Flag"
-if nav_cols[3].button(flag_label):
+if nav_cols[2].button(flag_label, width="stretch"):
     if idx in flagged:
         flagged.discard(idx)
     else:
@@ -600,17 +607,14 @@ if sess_flagged:
 # ── Submit button ─────────────────────────────────────────────────────────────
 
 st.markdown("---")
-sess_unanswered = sess_total - sess_answered
-if sess_unanswered > 0:
-    st.warning(f"{sess_unanswered} unanswered question(s) in this session.")
-
-submit_label = "Submit Session 1 →" if is_full and phase == 1 else "Submit Exam"
-if st.button(submit_label, type="primary", width="stretch"):
-    if is_full and phase == 1:
-        state["exam_phase"] = "break"
-    else:
-        state["exam_submitted"] = True
-    st.rerun()
+if state.get("exam_submit_confirm") == "bottom":
+    _submit_confirm_box()
+else:
+    if sess_unanswered > 0:
+        st.warning(f"{sess_unanswered} unanswered question(s) in this session.")
+    if st.button(submit_label, type="primary", width="stretch", key="submit_bottom"):
+        state["exam_submit_confirm"] = "bottom"
+        st.rerun()
 
 # ── Restart confirm ───────────────────────────────────────────────────────────
 
@@ -635,6 +639,7 @@ if state.get("exam_restart_confirm"):
             "exam_session2_start": None,
         })
         state.pop("exam_restart_confirm", None)
+        state.pop("exam_submit_confirm", None)
         st.rerun()
 else:
     if st.button("Restart exam", width="stretch", key="exam_restart_btn"):

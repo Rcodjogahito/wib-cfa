@@ -371,3 +371,19 @@ def apply_pending_choice() -> None:
         activate_universe(choice)  # clears every other key, incl. this choice
     else:
         st.session_state.pop("_universe_choice", None)
+
+
+_SHORT_TOPIC = {
+    "Ethics & Professional Standards": "Ethics", "Ethical and Professional Standards": "Ethics",
+    "Quantitative Methods": "Quant", "Economics": "Economics",
+    "Financial Statement Analysis": "FSA", "Corporate Issuers": "Corporate",
+    "Corporate Finance": "Corporate", "Equity Investments": "Equities", "Equities": "Equities",
+    "Fixed Income": "Fixed Income", "Derivatives": "Derivatives",
+    "Alternative Investments": "Alternatives", "Portfolio Management": "Portfolio",
+    "Portfolio Construction": "Portfolio",
+}
+
+
+def short_topic(topic: str) -> str:
+    """Short label for charts and small cards (e.g. 'Financial Statement Analysis' -> 'FSA')."""
+    return _SHORT_TOPIC.get(topic, topic.split(" ")[0])

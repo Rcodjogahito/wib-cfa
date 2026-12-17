@@ -9,11 +9,11 @@ import streamlit as st
 from src.auth import get_current_user, require_auth
 from src.database import get_db
 from src.nav import render_sidebar
-from src.universe import current_universe, require_universe, topics, weight_label
+from src.universe import current_universe, require_universe, short_topic, topics, weight_label
 from src.progress import compute_mastery_map, readiness_score, weak_topics
 from src.styles import inject_styles, metric_card, render_page_header
 
-st.set_page_config(page_title="Progress — WIB CFA", page_icon="📈", layout="wide", initial_sidebar_state="collapsed")
+st.set_page_config(page_title="Progress — WIB CFA", page_icon="📈", layout="wide", initial_sidebar_state="auto")
 inject_styles()
 
 _authed = require_auth()  # before the sidebar, so a cookie-restored session shows the user menu
@@ -73,13 +73,19 @@ k4.markdown(metric_card(str(len(sessions)), "Sessions"), unsafe_allow_html=True)
 
 st.markdown("---")
 
+if not total_att:
+    st.info(
+        "No results yet. Take the **Initial Diagnostic** on the Home page, or a **Quiz**: "
+        "the charts below fill in as soon as a first session is finished."
+    )
+
 # ── Radar + Gauge ─────────────────────────────────────────────────────────────
 
 col_radar, col_gauge = st.columns([3, 2])
 
 with col_radar:
     st.markdown('<div class="section-header">Mastery by topic</div>', unsafe_allow_html=True)
-    labels = [t.split(" ")[0] for t in topics()]
+    labels = [short_topic(t) for t in topics()]
     values = [mastery[t] for t in topics()]
 
     fig_radar = go.Figure(go.Scatterpolar(
@@ -127,7 +133,7 @@ with col_gauge:
     ))
     fig_gauge.update_layout(
         paper_bgcolor="#F8F9FB",
-        margin=dict(l=20, r=20, t=60, b=20),
+        margin=dict(l=40, r=40, t=60, b=20),  # room for the "100" tick label
         height=300,
     )
     st.plotly_chart(fig_gauge, width="stretch")
