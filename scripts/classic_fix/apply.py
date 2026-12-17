@@ -36,6 +36,11 @@ HIDDEN = "classic_hidden"
 def check_patch(qid, patch, row):
     errs = []
     for k, v in patch.items():
+        if k == "explanation_fr":
+            # only clearing is allowed: a French text translated from a replaced (wrong) explanation
+            if v != "" or not patch.get("explanation_en"):
+                errs.append("explanation_fr can only be cleared, with a new explanation_en")
+            continue
         if k not in ALLOWED:
             errs.append(f"field {k} not allowed")
             continue
@@ -116,7 +121,7 @@ def main():
                 continue
             row = {**row, **log[qid]["update"]}
         cur = sb.table("questions").select("*").eq("id", qid).execute().data[0]
-        drift = [k for k in ALLOWED | {"universe"} if cur.get(k) != row.get(k)]
+        drift = [k for k in ALLOWED | {"universe", "explanation_fr"} if cur.get(k) != row.get(k)]
         if drift:
             print("  SKIP (changed since backup)", qid, drift)
             continue

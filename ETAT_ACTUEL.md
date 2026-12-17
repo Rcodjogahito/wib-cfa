@@ -1,15 +1,29 @@
 # ETAT ACTUEL — WIB CFA
 > Mis à jour automatiquement à la fin de chaque session Claude Code.
 
-**Date**: 2026-12-17 (session 74 - nettoyage des fichiers temporaires ; session 73 : 446 topics du classic corrigés)  
-**Commit**: voir `git log` (script `scripts/classic_fix/topics.py`). Aucun changement de code de l'app.  
+**Date**: 2026-12-17 (session 74 - 89 défauts du classic restés en ligne traités : 78 corrigés, 6 masqués)  
+**Commit**: voir `git log` (scripts `scripts/classic_fix/build_extra.py`, `apply.py`). Aucun changement de code de l'app.  
 **Branch**: master → Streamlit Cloud (auto-deploy) ✅ opérationnelle
 
 ---
 
-## Session 74 - Nettoyage des fichiers temporaires (2026-12-17)
+## Session 74 - Défauts du classic restés en ligne, corrigés (2026-12-17)
 
-Fichiers de travail non suivis supprimés : `out.txt`, `scripts/_*` non suivis (lots `_lowconf`, `_reconstruct`, `_wrongpage`, dossiers `_png`, environ 130 Mo) et 12 captures `scripts/p*_*.png`. Les fichiers `scripts/_*` suivis par git sont intacts. Gardés (non suivis, anciens scripts de mai-juillet) : `fix_*.py`, `generate_explanations*.py`, `render_*.py`, `kaplan_qb_full_audit.py`, `uworld_answer_audit.py`, `pdf_table_extract.py`, `run_when_idle.py`. Aucun changement de l'app.
+**Demande de Codjo** : s'assurer que toutes les questions, réponses et explications de l'application sont fiables.
+
+**Bilan de couverture** : univers 2027 entièrement relu (2 029 officielles vérifiées trois fois ; 6 129 copies classic relues une par une en phase 3). Classic : chaque question a été relue en phase 3 (réponse recalculée) ; les 937 sans copie 2027 ont été recroisées avec les décisions de cette revue.
+
+**Trou trouvé** : `classic_defects.py` repérait les défauts par expressions régulières sur la raison donnée par le relecteur. Des formulations comme « question and explanation do not belong together », « not reproduced », « refers to a graph... not included », « explanation factually wrong » lui échappaient : **89 questions classic** exclues de 2027 pour un vrai défaut étaient restées en ligne sans correction (7 autres, exclues seulement comme hors programme 2027, sont saines pour le classic).
+
+**Correction** (même chaîne que la session 71) : `scripts/classic_fix/build_extra.py` (lots 42 à 49 depuis une liste d'ids ; page source tirée de `scripts/_fullbank_manifest.json`, puis `manifest.json`, puis caches CFA_WEB), un relecteur Opus par lot (`INSTRUCTIONS.md`), lot 50 pour 5 questions CFA_WEB/Extra_QB retrouvées dans les PDF scannés après un premier abandon. Chaque rapport relu ; les 2 changements de clé vérifiés sur l'image source : 86a8c834 (II(B), A -> C) et e6a635fb (rapports de recherche, B -> C). Contrôles avant écriture : `check_patch`, concordance explication/question sur les 74 corrections, rendu des 36 tableaux ajoutés avec `_hard_breaks`/`_prep_explanation_text` + markdown-it (0 écart).
+
+**Résultat** : **78 corrigées** (explication d'une autre question remplacée par la sienne, tableau de données ajouté, énoncé ou options retranscrits, 2 clés), **6 masquées** (`classic_hidden` : graphique nécessaire, explication fausse dans la source elle-même, source contradictoire ou mélangeant deux questions), **5 sans défaut**. Journal `data/classic_fix/applied.json` (455 entrées au total), sauvegarde `backup_2026-12-17.json`, décisions dans `review.json`. Classic en ligne : **7 034**. 74 tests OK.
+
+**`apply.py`** : accepte désormais de vider `explanation_fr` (seulement vider, et seulement avec une nouvelle `explanation_en`), car le Quiz affiche la traduction française : une traduction de l'ancienne explication fausse resterait visible. Contrôle : aucune des 176 explications corrigées en décembre n'avait de traduction ; les 44 traductions encore en base (23 classic, 21 2027) correspondent à leur explication anglaise.
+
+**Nettoyage** : fichiers de travail non suivis supprimés (`out.txt`, `scripts/_*` non suivis dont `_audit_match_report.json`, dossiers `_png`, environ 130 Mo, 12 captures `scripts/p*_*.png`). `build.py` lisait `_audit_match_report.json` : pour un nouveau lot, passer par `build_extra.py`. Gardés : anciens scripts non suivis `fix_*.py`, `generate_explanations*.py`, `render_*.py`, etc.
+
+**Reste** : rien en attente. Limite connue : les 525 questions classic hors programme 2027 n'ont eu que la relecture de phase 3 (réponse recalculée, aucun doute noté), sans comparaison image par image à la source, à part l'audit de juillet contre les PDF.
 
 ---
 
