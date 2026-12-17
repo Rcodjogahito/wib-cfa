@@ -7,6 +7,18 @@
 
 ---
 
+## Session 74 (suite) - Audit UX en production, utilisateur lambda (2026-12-17)
+
+Parcours Playwright ordinateur (1440x900) et mobile (390x844), comptes jetables auditbotzz / auditbotzy supprimés ensuite. Aucun changement de code : liste à traiter.
+
+**Bugs** : (1) Quiz fini tôt : score calculé sur les seules réponses (2/2 sur 10 = « 100 % Passed! ») ; (2) bouton « Start training → » en fin de diagnostic inopérant (au clic, l'état est déjà effacé, on retombe sur l'accueil) ; (3) reprise du diagnostic après redémarrage : `diag_answered_set = set(range(diag_idx))` faux si l'ordre de réponse n'est pas linéaire (doublons possibles) ; (4) Flashcards Leitner : session = toutes les cartes dues + toutes les nouvelles (2 456), carte sous la ligne de flottaison, résultats enregistrés seulement en fin de pile ; (5) Exam : « Submit » sans confirmation même avec 43 questions sans réponse ; (6) Restart du quiz sans confirmation ; (7) mobile : le menu latéral reste ouvert par-dessus la page après navigation ; (8) 15 questions classic (et copies 2027) avec indices perdus : « H : μ = 2% » + « 0 » orphelin, « (s ) » + « e » (ids 20d44387, 3272b38b, 4cb77cce, 5453e1f9, 5bed5d48, 6900a669, 795b04af, 963dc07f, 9a86d16b, 9cf9f9a6, d728c30c, ded06d8a, dfa7cd59, e24951ae, fb68b8cb).
+
+**Lenteur** : chaque clic du diagnostic ~5 s (accueil : `count_questions` + `topics_without_questions` = 11 requêtes Supabase non mises en cache par rerun) contre 1,3-1,9 s dans le Quiz ; démarrage examen 4,5 s, soumission 5,6 s.
+
+**UX/UI** : coche ✓ sur l'option simplement sélectionnée (même signe que « bonne réponse », trompeur surtout en examen) ; après validation, options grisées sans couleur vert/rouge ; doubles boutons (« Next question → » + « Next → », deux Restart) ; en-tête de page ~250 px (Confirm sous la ligne de flottaison sur portable) ; fiches 2027 qui commencent à « 2. » (93/102, l'introduction a été omise) ; jauge Readiness : « 100 » tronqué en « 10 » ; examen : « Q1 / 45 » affiché deux fois, boutons Prev/Next/Flag et Start mal alignés ; sous-titre du diagnostic en double ; badge de difficulté affiché sur les questions officielles dans le diagnostic seulement ; pages internes ouvertes menu replié (desktop).
+
+---
+
 ## Session 74 - Défauts du classic restés en ligne, corrigés (2026-12-17)
 
 **Demande de Codjo** : s'assurer que toutes les questions, réponses et explications de l'application sont fiables.
