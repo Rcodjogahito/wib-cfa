@@ -68,19 +68,25 @@ def main():
     sys.stdout.reconfigure(encoding="utf-8")
     ap = argparse.ArgumentParser()
     ap.add_argument("--apply", action="store_true")
+    ap.add_argument("--prefix", default="batch",
+                    help="second pass: results/<prefix>_*.json, review_<prefix>.json, backup_<prefix>.json, "
+                         "applied_<prefix>.json")
     a = ap.parse_args()
 
     backup = {}
-    for f in sorted(glob.glob(os.path.join(OUT, "backup_*.json"))):
+    second = a.prefix != "batch"
+    for f in ([os.path.join(OUT, f"backup_{a.prefix}.json")] if second
+              else [f for f in sorted(glob.glob(os.path.join(OUT, "backup_*.json")))
+                    if os.path.basename(f)[7:8].isdigit()]):
         for k, v in json.load(open(f, encoding="utf-8")).items():
             backup.setdefault(k, v)  # the oldest backup = the original row
     results = {}
-    for f in sorted(glob.glob(os.path.join(OUT, "results", "batch_*.json"))):
+    for f in sorted(glob.glob(os.path.join(OUT, "results", f"{a.prefix}_*.json"))):
         for r in json.load(open(f, encoding="utf-8")):
             assert r["id"] not in results, f"duplicate result {r['id']}"
             r["_file"] = os.path.basename(f)
             results[r["id"]] = r
-    rp = os.path.join(OUT, "review.json")
+    rp = os.path.join(OUT, f"review_{a.prefix}.json" if second else "review.json")
     review = json.load(open(rp, encoding="utf-8")) if os.path.exists(rp) else {}
 
     plan, errors = [], []
@@ -110,7 +116,7 @@ def main():
         return
 
     sb = sb_client()
-    log_path = os.path.join(OUT, "applied.json")
+    log_path = os.path.join(OUT, f"applied_{a.prefix}.json" if second else "applied.json")
     log = json.load(open(log_path, encoding="utf-8")) if os.path.exists(log_path) else {}
     for qid, kind, patch in plan:
         row = backup[qid]

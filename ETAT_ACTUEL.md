@@ -1,8 +1,8 @@
 # ETAT ACTUEL — WIB CFA
 > Mis à jour automatiquement à la fin de chaque session Claude Code.
 
-**Date**: 2026-12-17 (session 74 - 89 défauts du classic restés en ligne traités : 78 corrigés, 6 masqués)  
-**Commit**: voir `git log` (scripts `scripts/classic_fix/build_extra.py`, `apply.py`). Aucun changement de code de l'app.  
+**Date**: 2026-12-17 (session 74 - classic : 89 défauts restés en ligne traités, puis 568 questions comparées à leur source, formules Symbol, exposants, ligatures et topics corrigés)  
+**Commit**: voir `git log` (scripts `scripts/classic_fix/build_extra.py`, `apply.py`, `ligatures.py`, `FULLCHECK.md`). Aucun changement de code de l'app.  
 **Branch**: master → Streamlit Cloud (auto-deploy) ✅ opérationnelle
 
 ---
@@ -23,9 +23,17 @@
 
 **Nettoyage** : fichiers de travail non suivis supprimés (`out.txt`, `scripts/_*` non suivis dont `_audit_match_report.json`, dossiers `_png`, environ 130 Mo, 12 captures `scripts/p*_*.png`). `build.py` lisait `_audit_match_report.json` : pour un nouveau lot, passer par `build_extra.py`. Gardés : anciens scripts non suivis `fix_*.py`, `generate_explanations*.py`, `render_*.py`, etc.
 
-**Reste** : rien en attente. Limite connue : les 525 questions classic hors programme 2027 n'ont eu que la relecture de phase 3 (réponse recalculée, aucun doute noté), sans comparaison image par image à la source, à part l'audit de juillet contre les PDF.
+**Seconde partie : comparaison à la source des 657 restantes et nettoyages de toute la banque**
 
----
+- **568 questions classic** (les 657 moins les 89) comparées une par une à leur page source (lots 51 à 79, consignes `scripts/classic_fix/FULLCHECK.md`) : 481 sans défaut, **85 corrigées** (explications d'une autre question remplacées, tableaux aplatis remis en tableaux, calculs présents seulement en image ajoutés, options tronquées complétées), **2 masquées** (80319888 : deux options justes ; 6b8b866d : deux options identiques dans la source). **1 réponse changée** : 11b074a0 C → B (la source imprime C mais son explication établit B ; vérifié sur la page 118).
+- **Caractères de police Symbol** (U+F0xx, formules illisibles) : 46 questions classic retranscrites depuis la source (lots `symbol_01-04`), reportées sur leurs **42 copies 2027**. Reste 0 dans classic et 2027. ecdf729f : la mention « Include financing costs » de la source (UWorld) retirée, contraire au CFA.
+- **Exposants aplatis** (« (1.06)2 », « ]1/2 », « W 2 σ 2 ») : 91 questions classic signalées, 88 retranscrites (lots `expo_01-08`), 3 sans défaut (multiplications) ; reportées sur les **88 copies 2027**. Trois coquilles de source corrigées (14cf58fb carré mal placé, 3f7a818a crochet, 42d1385a 0.449 → 0.0449).
+- **Ligatures fi/fl/ff perdues** (« nancial », « xed », « rms », « prot »...) : `scripts/classic_fix/ligatures.py`, 132 formes, **1 490 mots dans 970 lignes** (485 classic, 485 copies 2027), sauvegarde `data/classic_fix/backup_ligatures.json`, journal `ligatures_applied.json`. Formes ambiguës exclues à la main.
+- **Topics** : 6 questions reclassées (0f41968a et a43c5de8 → FSA, 2a3c8a53 → Corporate, 6076a590 et 15d4a5bf → Derivatives, 54de6e4a → Equity), journal `topic_applied.json`.
+- Outils : `build_extra.py --category --prefix` et `apply.py --prefix` pour un second passage sur des questions déjà revues (fichiers `results/<prefix>_*`, `review_<prefix>.json`, `backup_<prefix>.json`, `applied_<prefix>.json`).
+- Vérifié : classic 7 032 en ligne, 2027 8 158 ; 0 caractère privé ou U+FFFD dans les deux univers ; rendu des tableaux 0 écart ; pytest 74 OK.
+
+**Reste** : rien en attente. Limites connues : une ligature perdue dont la forme correcte n'apparaît nulle part dans la banque n'est pas détectée ; les tirets longs présents dans le texte même des sources (98 lignes classic) sont conservés.
 
 ## Session 73 - Topics du classic corrigés (2026-12-16)
 

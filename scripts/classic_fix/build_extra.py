@@ -11,7 +11,7 @@ so the same reviewer instructions (INSTRUCTIONS.md), review.json and apply.py ar
 Source page: scripts/_fullbank_manifest.json (July full-bank audit, page per question),
 then data/classic_fix/manifest.json, then the CFA_WEB caches (build.cfaweb_entries).
 
-  python scripts/classic_fix/build_extra.py <ids.json> [--batch-size 12]
+  python scripts/classic_fix/build_extra.py <ids.json> [--batch-size 12] [--category full_check]
   (ids.json: {"<id>": "<defect reason>"})
 """
 import argparse
@@ -30,15 +30,22 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("ids")
     ap.add_argument("--batch-size", type=int, default=12)
+    ap.add_argument("--category", default="missed_by_patterns",
+                    help="defect category written on each item (full_check: no known defect, compare everything)")
+    ap.add_argument("--prefix", default="batch",
+                    help="second pass on ids already reviewed: batches/<prefix>_NN.json, backup_<prefix>.json "
+                         "(apply.py --prefix <prefix> then uses its own results, review and log files)")
     a = ap.parse_args()
     todo = json.load(open(a.ids, encoding="utf-8"))
-    done = set(json.load(open(os.path.join(OUT, "review.json"), encoding="utf-8")))
-    assert not (set(todo) & done), "some ids were already reviewed"
+    if a.prefix == "batch":
+        done = set(json.load(open(os.path.join(OUT, "review.json"), encoding="utf-8")))
+        assert not (set(todo) & done), "some ids were already reviewed: use --prefix for a second pass"
 
     rows = fetch_rows(todo)
     assert len(rows) == len(todo), f"{len(todo) - len(rows)} ids not in production"
     assert all(r["universe"] == "classic" for r in rows.values()), "an id is not live in classic"
-    bk = os.path.join(OUT, f"backup_{datetime.date.today().isoformat()}.json")
+    bk = os.path.join(OUT, f"backup_{datetime.date.today().isoformat()}.json" if a.prefix == "batch"
+                      else f"backup_{a.prefix}.json")
     old = json.load(open(bk, encoding="utf-8")) if os.path.exists(bk) else {}
     old.update({k: v for k, v in rows.items() if k not in old})
     json.dump(old, open(bk, "w", encoding="utf-8"), ensure_ascii=False, indent=1)
@@ -53,7 +60,7 @@ def main():
     for qid, reason in todo.items():
         r = rows[qid]
         it = {k: r.get(k) for k in FIELDS}
-        it["defect"] = {"categories": ["missed_by_patterns"], "reason": reason, "answer_doubt": None}
+        it["defect"] = {"categories": [a.category], "reason": reason, "answer_doubt": None}
         src = full.get(qid) or prev.get(qid)
         if src:
             pdf, p = src
@@ -74,15 +81,17 @@ def main():
         items.append(it)
     for d in doc_cache.values():
         d.close()
-    json.dump(items, open(os.path.join(OUT, "manifest_extra.json"), "w", encoding="utf-8"),
+    json.dump(items, open(os.path.join(OUT, f"manifest_extra_{a.category}.json"), "w", encoding="utf-8"),
               ensure_ascii=False, indent=1)
 
     items.sort(key=lambda x: (x["source"], x.get("source_pdf") or "", x.get("source_page_idx") or 0))
-    n = max(int(os.path.basename(f)[6:8]) for f in glob.glob(os.path.join(OUT, "batches", "batch_*.json")))
+    pre = a.prefix + "_"
+    n = max([int(os.path.basename(f)[len(pre):len(pre) + 2])
+             for f in glob.glob(os.path.join(OUT, "batches", pre + "*.json"))] or [0])
     first = n + 1
     for i in range(0, len(items), a.batch_size):
         n += 1
-        json.dump(items[i:i + a.batch_size], open(os.path.join(OUT, "batches", f"batch_{n:02d}.json"), "w",
+        json.dump(items[i:i + a.batch_size], open(os.path.join(OUT, "batches", f"{pre}{n:02d}.json"), "w",
                                                    encoding="utf-8"), ensure_ascii=False, indent=1)
     kinds = {"pdf": 0, "cfaweb": 0, "none": 0}
     for x in items:
