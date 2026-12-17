@@ -1,9 +1,15 @@
 # ETAT ACTUEL — WIB CFA
 > Mis à jour automatiquement à la fin de chaque session Claude Code.
 
-**Date**: 2026-12-16 (session 73 - topics du classic corrigés : 446 questions réétiquetées)  
+**Date**: 2026-12-17 (session 74 - nettoyage des fichiers temporaires ; session 73 : 446 topics du classic corrigés)  
 **Commit**: voir `git log` (script `scripts/classic_fix/topics.py`). Aucun changement de code de l'app.  
 **Branch**: master → Streamlit Cloud (auto-deploy) ✅ opérationnelle
+
+---
+
+## Session 74 - Nettoyage des fichiers temporaires (2026-12-17)
+
+Fichiers de travail non suivis supprimés : `out.txt`, `scripts/_*` non suivis (lots `_lowconf`, `_reconstruct`, `_wrongpage`, dossiers `_png`, environ 130 Mo) et 12 captures `scripts/p*_*.png`. Les fichiers `scripts/_*` suivis par git sont intacts. Gardés (non suivis, anciens scripts de mai-juillet) : `fix_*.py`, `generate_explanations*.py`, `render_*.py`, `kaplan_qb_full_audit.py`, `uworld_answer_audit.py`, `pdf_table_extract.py`, `run_when_idle.py`. Aucun changement de l'app.
 
 ---
 
