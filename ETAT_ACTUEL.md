@@ -1,11 +1,27 @@
 # ETAT ACTUEL — WIB CFA
 > Mis à jour automatiquement à la fin de chaque session Claude Code.
 
-**Date**: 2026-12-17 (session 74 - classic : 89 défauts restés en ligne traités, puis 568 questions comparées à leur source, formules Symbol, exposants, ligatures, mots collés, calculs manquants et topics corrigés)  
-**Commit**: voir `git log` (scripts `scripts/classic_fix/build_extra.py`, `apply.py`, `ligatures.py`, `glued.py`, `FULLCHECK.md`). Aucun changement de code de l'app.  
+**Date**: 2026-12-17 (session 74 - fiabilité de la banque classic, puis audit UX en production et corrections de l'app)  
+**Commit**: 59578e3 (corrections UX) + 1ce50ec (bump requirements, rebuild forcé)  
 **Branch**: master → Streamlit Cloud (auto-deploy) ✅ opérationnelle
 
 ---
+
+## Session 74 (suite 2) - Corrections de l'audit UX (2026-12-17, commits 59578e3 + 1ce50ec)
+
+**Demande de Codjo** : « corrige tout et préviens-moi à la fin ». Tous les points de l'audit ci-dessous sont traités.
+
+- **Quiz** : score calculé sur toutes les questions (non répondues = fausses) ; Restart demande confirmation ; plus de bouton « Next → » en double une fois la question répondue (devient « Skip → » avant réponse).
+- **Diagnostic** : l'écran de résultats reste affiché (`diag_result_view`) jusqu'au choix « Go to my dashboard » / « Start training → » (qui ouvre bien le Quiz) ; reprise après redémarrage reconstruite depuis les ids répondus ; sous-titre unique ; pas de badge de difficulté sur les questions officielles ; explication EN + FR comme le Quiz.
+- **Examen** : remise toujours confirmée (encadré affiché là où on a cliqué, haut ou bas) ; marqueur ● au lieu de ✓ ; « Q x / 45 » une seule fois ; Prev / Flag / Next alignés ; cartes Start de même hauteur ; réponses enregistrées en un seul insert (`Database.save_attempts`) ; spinners au démarrage du Quiz et de l'examen.
+- **Flashcards** : taille de session (10/20/30/50, défaut 20) ; réglages dans un expander fermé (la carte est visible sans défiler) ; cartes passées non comptées ; « Finish session now » ; `st.stop()` retiré du recto des cartes riches.
+- **Couleurs des réponses** : `styles.style_options()` colore par clé (`st-key-…`) : sélection or, bonne réponse vert, mauvaise rouge, autres atténuées.
+- **Vitesse** : `count_questions` / `topics_without_questions` en cache 5 min dans l'instance `Database` (`clear_count_cache()`), clic du diagnostic ~5 s → 0,5 s (mesuré en local).
+- **Mise en page** : padding haut et en-tête réduits ; bouton « ? » réparé (`st.container(key="wib_help")`, sur la ligne du titre sur mobile) ; pages internes ouvertes menu visible (`initial_sidebar_state="auto"`) ; sur mobile le menu se referme après navigation (composant v2 `wib_sidebar_closer` dans `nav.py`) ; titres des fiches 2027 sans numéro de section ; jauge Readiness à marges élargies ; libellés courts des topics (`universe.short_topic`) ; état vide de Progress.
+- **Données** : 24 questions classic (+ copies 2027) aux indices perdus ou formules aplaties réécrites : `scripts/classic_fix/subscripts.py` (16, backups `backup_subscripts*.json`) et `fractions_fix.py` (8, ex. PVBP, variance de portefeuille, TIPS, FCFF) ; note `V10_LM01` reformulée (renvoyait à une introduction absente).
+- **Incident** : le push 59578e3 sans bump de `requirements.txt` a cassé la prod (~15 min, `ImportError style_options`) ; rétabli par 1ce50ec. Règle mémoire dédiée créée.
+
+**Vérifications** : pytest 74 passés ; contrôle Playwright 30 points (ordinateur 1440 px + mobile 390 px), en local puis en production après le rebuild : 30/30 (le seul échec signalé en prod était un faux négatif du script, la capture montre « Card 1 / 20 »). En prod : clic du diagnostic 0,6 s en médiane, démarrage de l'examen 4,7 s, remise 5,3 s. Comptes de test auditbot* supprimés.
 
 ## Session 74 (suite) - Audit UX en production, utilisateur lambda (2026-12-17)
 
