@@ -1,8 +1,8 @@
 # ETAT ACTUEL — WIB CFA
 > Mis à jour automatiquement à la fin de chaque session Claude Code.
 
-**Date**: 2026-12-17 (session 74 - classic : 89 défauts restés en ligne traités, puis 568 questions comparées à leur source, formules Symbol, exposants, ligatures et topics corrigés)  
-**Commit**: voir `git log` (scripts `scripts/classic_fix/build_extra.py`, `apply.py`, `ligatures.py`, `FULLCHECK.md`). Aucun changement de code de l'app.  
+**Date**: 2026-12-17 (session 74 - classic : 89 défauts restés en ligne traités, puis 568 questions comparées à leur source, formules Symbol, exposants, ligatures, mots collés, calculs manquants et topics corrigés)  
+**Commit**: voir `git log` (scripts `scripts/classic_fix/build_extra.py`, `apply.py`, `ligatures.py`, `glued.py`, `FULLCHECK.md`). Aucun changement de code de l'app.  
 **Branch**: master → Streamlit Cloud (auto-deploy) ✅ opérationnelle
 
 ---
@@ -33,7 +33,14 @@
 - Outils : `build_extra.py --category --prefix` et `apply.py --prefix` pour un second passage sur des questions déjà revues (fichiers `results/<prefix>_*`, `review_<prefix>.json`, `backup_<prefix>.json`, `applied_<prefix>.json`).
 - Vérifié : classic 7 032 en ligne, 2027 8 158 ; 0 caractère privé ou U+FFFD dans les deux univers ; rendu des tableaux 0 écart ; pytest 74 OK.
 
-**Reste** : rien en attente. Limites connues : une ligature perdue dont la forme correcte n'apparaît nulle part dans la banque n'est pas détectée ; les tirets longs présents dans le texte même des sources (98 lignes classic) sont conservés.
+- **Troisième passe (même jour)** :
+  - Ligatures : nouvelle recherche avec le dictionnaire de fréquences `wordfreq` (installé), indépendante de la banque : plus aucune forme cassée réelle.
+  - **Mots collés** (« mostlikely », « incomestatement », « thatinformation »...) : candidats trouvés avec `wordfreq`, relus un par un en contexte (composés légitimes, noms propres, indices et LaTeX exclus) ; `scripts/classic_fix/glued.py`, 95 formes, **181 séparations dans 150 lignes** (83 classic, 67 dans 2027), sauvegarde `backup_glued.json`, journal `glued_applied.json`.
+  - **Calculs manquants** : 48 explications classic (47 UWorld, 1 Kaplan) annonçaient un calcul, une formule ou un tableau (« as follows: », « shown below: ») absent car en image dans la source ; tous retranscrits (lots `calc_01-04`), reportés sur les **48 copies 2027**. Trois coquilles de source corrigées (472357a3 « − 1 » de l'EAR, 6ec5a3f9 0.35 → 0.035, 77d688f4 calcul complété). Recherche refaite : 0 restante dans les deux univers.
+  - Contrôles structurels sur toute la banque : 0 clé invalide, 0 option vide ou en double, 0 étiquette de calculatrice.
+  - Tirets longs : ponctuation d'origine des sources (y compris CFA Institute), conservée volontairement.
+
+**Reste** : rien en attente.
 
 ## Session 73 - Topics du classic corrigés (2026-12-16)
 
